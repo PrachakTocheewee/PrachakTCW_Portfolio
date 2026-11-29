@@ -47,19 +47,16 @@
 [data-theme=light][data-season=winter] #root .sky-scene .day-sky{background:linear-gradient(155deg,#9eb8cf,#d4e3ed 52%,#f2f7fa)}
 [data-theme=light][data-season=winter] #root .sky-scene .sun{background:radial-gradient(circle,#fff,#e1edfa);box-shadow:0 0 38px 20px #edf9ff66;opacity:.62}
 [data-theme=light][data-season=winter] #root .sky-scene .cloud{opacity:.86}
-[data-theme=dark][data-season=rain] #root .sky-scene .night-sky:after{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 20% 8%,#506374a8,transparent 58%),radial-gradient(ellipse at 75% 24%,#3f526bba,transparent 61%);z-index:2}
 
 /* sunPulse and seedDrift animate opacity; seasonal weather must win. */
 [data-theme=light][data-season=rain] #root .sky-scene .sun{opacity:.035!important;animation-play-state:paused!important;box-shadow:none!important}
 [data-theme=light][data-season=rain] #root .sky-scene .seed,[data-theme=light][data-season=rain] #root .sky-scene .pollen{opacity:0!important}
 [data-theme=light][data-season=winter] #root .sky-scene .sun{opacity:.62!important}
-[data-theme=dark][data-season=spring] #root .sky-scene .night-sky{background:radial-gradient(ellipse at 70% 18%,#624064 0%,transparent 58%),linear-gradient(160deg,#17172e,#25213b,#161f37)}
-[data-theme=dark][data-season=summer] #root .sky-scene .night-sky{background:radial-gradient(ellipse at 68% 14%,#43364b 0%,transparent 55%),linear-gradient(160deg,#071b29,#162e3b,#253c35)}
-[data-theme=dark][data-season=rain] #root .sky-scene .night-sky{background:linear-gradient(160deg,#263746,#354651 60%,#263842)}
-[data-theme=dark][data-season=autumn] #root .sky-scene .night-sky{background:radial-gradient(ellipse at 70% 14%,#523a48 0%,transparent 55%),linear-gradient(160deg,#1c1828,#342a35,#433638)}
-[data-theme=dark][data-season=winter] #root .sky-scene .night-sky{background:radial-gradient(ellipse at 70% 15%,#354c76 0%,transparent 58%),linear-gradient(160deg,#101c34,#1c2d4c,#2e4359)}
 #root .research-models{display:grid;gap:8px;margin:12px 0;text-align:left}
 #root .research-models>div{border:1px solid var(--line);border-radius:10px;padding:10px;display:grid;gap:3px}
 #root .research-models strong{font-size:14px}#root .research-models small{line-height:1.4}
 #root .real-project-preview{margin-top:10px}#root .real-project-preview iframe{display:block;border:1px solid var(--line);width:100%;height:260px;border-radius:10px;background:var(--surface)}
 #root .real-project-preview a{text-decoration:underline}
+
+/* Preserve the original night palette in every season. Rain hides the sun disc completely. */
+[data-theme=light][data-season=rain] #root .sky-scene .sun{display:none!important;opacity:0!important;animation:none!important}
