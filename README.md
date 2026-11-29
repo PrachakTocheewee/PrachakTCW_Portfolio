@@ -223,3 +223,7 @@ The pond now uses frame-aligned requestAnimationFrame rendering with bounded sim
 ### Motion regression tests
 
 The 44 original responsive combinations intentionally use reduced-motion. Six extra live-motion contexts (Chromium/WebKit × portrait phone, landscape phone, desktop) explicitly enable balanced motion, verify fish transforms and tail changes over time, camera/feeding, pause/resume, stopping offscreen and resuming on return, five-point star animation and meteor movement. This is a functional animation check, not a measured frame rate or physical-device battery test.
+
+### Visible koi motion status
+
+The live-motion suite for commit 52723fd passed all six Chromium/WebKit configurations, including actual transform changes and pause/resume. The pond now explains when motion settings have paused swimming and provides an explicit Resume koi animation button (user-initiated motion override). The power control description matches the 120 FPS maximum target. Actual display smoothness still needs physical-device validation.
