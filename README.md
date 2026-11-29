@@ -227,3 +227,7 @@ The 44 original responsive combinations intentionally use reduced-motion. Six ex
 ### Visible koi motion status
 
 The live-motion suite for commit 52723fd passed all six Chromium/WebKit configurations, including actual transform changes and pause/resume. The pond now explains when motion settings have paused swimming and provides an explicit Resume koi animation button (user-initiated motion override). The power control description matches the 120 FPS maximum target. Actual display smoothness still needs physical-device validation.
+
+### Integrated visible garden events and seamless sky
+
+Scheduled effects render directly in the current viewport, above opaque cards but below controls, with pointer events disabled. Nature particles, bird silhouettes, petals, meteor trails and scientific illustrations are more conspicuous; notifications identify the active effect. The separate viewer remains an optional replay, not the primary presentation. Atmospheric nebula washes no longer translate as a viewport rectangle, avoiding hard seams. Also includes staged koi collision-envelope, body sway and pause/scheduling corrections; validation is required before declaring all 80 acceptance items complete.

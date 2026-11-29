@@ -41,3 +41,20 @@
 .watch-effect{min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--surface2);color:var(--accent);padding:6px 10px;font:inherit;cursor:pointer}
 
 #root .special-garden-visual.meteors i{width:clamp(85px,12vw,180px);height:2px;background:linear-gradient(90deg,transparent,#b8d1ff60 60%,#fff);border-radius:100%;rotate:0deg;transform-origin:right center;animation:showerSilk 3.2s var(--delay) linear infinite;filter:drop-shadow(0 0 3px #b9d7ff66)}#root .special-garden-visual.meteors i:after{content:'';position:absolute;right:0;top:-1px;width:4px;height:4px;border-radius:50%;background:#fff;box-shadow:0 0 7px #d9e8ff}@keyframes showerSilk{0%{opacity:0;transform:translate3d(0,0,0) rotate(137deg) scaleX(.4)}20%{opacity:.95}75%{opacity:.7}100%{opacity:0;transform:translate3d(-30vw,28vw,0) rotate(137deg) scaleX(1)}}#root .special-garden-visual.meteors.special-still i{animation:none!important;opacity:.5}
+
+/* Visible page-wide events: a transparent atmospheric layer above opaque content, never intercepts clicks. */
+#root>.special-garden-visual,#root>.halley-comet-scene,#root>.celestial-anniversary{z-index:22;pointer-events:none}
+#root>.special-garden-visual{animation:liveGardenFade 18s ease both;opacity:1}
+#root>.special-garden-visual i{font-style:normal;opacity:.95}
+#root>.special-garden-visual.petals i{width:clamp(16px,2vw,32px);height:auto;filter:drop-shadow(0 2px 3px #652a4b66);color:#f4adc8;animation:livePetal 7s var(--delay) linear infinite}
+#root>.special-garden-visual.birds i{width:clamp(38px,5vw,76px);height:auto;color:#244d61;filter:drop-shadow(0 0 2px #e6faff88);animation:liveBird 9s var(--delay) linear infinite}
+#root>.special-garden-visual.fireflies i{font-size:clamp(20px,3vw,38px);text-shadow:0 0 7px #f4ffc5,0 0 18px #bdff94}
+#root>.special-garden-visual.stars i{font-size:clamp(16px,2.3vw,30px);color:#fff7df;text-shadow:0 0 8px #d5e6ff,0 0 16px #a0b6ff}
+#root>.special-garden-visual.aurora{background:radial-gradient(ellipse at 50% 0%,#65ffc376,transparent 55%),radial-gradient(ellipse at 15% 10%,#a38aff66,transparent 60%),radial-gradient(ellipse at 90% 5%,#5edaff55,transparent 50%)}
+#root>.special-garden-visual.rainbow{background:radial-gradient(ellipse at 50% 100%,transparent 45%,#bda7fa88 46%,#95d6ff88 48%,#9cecb488 50%,#ffdf9f88 52%,#ffacb488 54%,transparent 56%)}
+#root>.special-garden-visual.sunbeams{background:linear-gradient(135deg,transparent 13%,#fff2a45c 24%,transparent 37%,transparent 50%,#fff7cb44 60%,transparent 76%)}
+#root>.special-garden-visual.moonbeam{background:linear-gradient(125deg,transparent 40%,#d9edff44 49%,#deefff77 54%,transparent 68%)}
+.event-live-label{display:block;color:var(--accent)!important;font-weight:650;margin:3px 0}
+@keyframes liveGardenFade{0%,100%{opacity:0}9%,88%{opacity:1}}@keyframes livePetal{0%{translate:-6vw -15vh;rotate:-30deg;opacity:0}15%{opacity:.95}85%{opacity:.9}100%{translate:12vw 34vh;rotate:125deg;opacity:0}}@keyframes liveBird{0%{translate:-20vw 7vh;opacity:0}15%,85%{opacity:1}100%{translate:35vw -9vh;opacity:0}}
+#root>.special-garden-visual.special-still,#root>.special-garden-visual.special-still i{animation:none!important;opacity:.65}
+@media(prefers-reduced-motion:reduce){#root>.special-garden-visual,#root>.special-garden-visual i{animation:none!important}}
