@@ -48,3 +48,5 @@
 @media(max-width:440px){.garden-mini-world{grid-template-columns:1fr}.garden-mini-creatures{max-width:200px;justify-self:center}.garden-trail-panel{padding:12px}.skill-connections{gap:4px}.skill-connections span{font-size:11px;padding:5px 6px}}
 @media(prefers-reduced-motion:reduce){.cloud-shadow,.garden-rain,.garden-rainbow,.pond-ripple,.skill-connections i:after,.section>.heading:after{animation:none!important}#root>.header,.koi-fish{transition:none!important}}
 [data-motion=paused] .pond-ripple,[data-motion=paused] .skill-connections i:after,[data-motion=paused] .section>.heading:after{animation:none!important}
+
+#root .garden-rain{filter:none;animation:liveRainFall .85s linear infinite;opacity:.5;will-change:transform}@keyframes liveRainFall{0%{transform:translate3d(4vw,-5vh,0) rotate(8deg)}100%{transform:translate3d(-10vw,115vh,0) rotate(8deg)}}@media(prefers-reduced-motion:reduce){#root .garden-rain{display:none}}
