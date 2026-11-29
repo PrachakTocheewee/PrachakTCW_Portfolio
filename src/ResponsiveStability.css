@@ -60,3 +60,6 @@
 
 /* Preserve the original night palette in every season. Rain hides the sun disc completely. */
 [data-theme=light][data-season=rain] #root .sky-scene .sun{display:none!important;opacity:0!important;animation:none!important}
+
+/* Keep the celestial discs below the navigation, including manual positions. */
+#root .sky-scene .sun{top:max(var(--sky-nav-clearance,108px),var(--solar-y,9%))!important}#root .sky-scene .moon,#root .moon-wish-trigger{top:max(var(--sky-nav-clearance,108px),var(--moon-display-y,10%))!important}
