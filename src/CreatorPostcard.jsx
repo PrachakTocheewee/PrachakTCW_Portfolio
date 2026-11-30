@@ -6,7 +6,7 @@ import {GardenFinale,FinaleReplay,rememberFinale} from './GardenFinale.jsx';
 const key='portfolio-creator-postcards-v1';
 const facts=[
 {id:'statistics',title:'Where it began',text:'I graduated with a B.Sc. in Statistics from Thammasat University. My portfolio brings together statistics, programming and business intelligence.',section:'experience'},
-{id:'forecast',title:'A research discovery',text:'My university project compared ARIMA, SARIMA and Modified SARIMA for electricity demand forecasting. Modified SARIMA achieved 1.566% MAPE in the project evaluation.',section:'projects'},
+{id:'forecast',title:'A research discovery',text:'My university project compared four forecasting methods. Decomposition with Seasonal ARIMA performed best across all three areas, with an average 2019 holdout MAPE of 2.5413%.',section:'projects'},
 {id:'bootcamp',title:'Beyond the numbers',text:'In 2022, I completed the Generation Thailand software developer bootcamp, learning programming and Agile teamwork.',section:'experience'},
 {id:'analytics',title:'My analytical toolkit',text:'I use SQL, Python, Power BI and statistical analysis to explore patterns and communicate insights.',section:'skills'},
 {id:'customer',title:'More than technical skills',text:'My insurance telesales experience helped me develop customer communication skills.',section:'experience'},
