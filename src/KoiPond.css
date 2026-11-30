@@ -41,12 +41,11 @@ html:has(.pond-zoom){overflow:hidden}
 @keyframes petalFall{0%{transform:translate(calc(var(--petal-x) + var(--pond-wind,0px)),-180px) rotate(0);opacity:0}6%{opacity:1}42%{transform:translate(0,0) rotate(200deg);opacity:1}43%,100%{opacity:0}}
 
 /* Shared pond/footer frame; no global wrap or contact-card changes. */
-#root{--garden-frame-max:1320px;--garden-frame-width:min(var(--garden-frame-max),calc(100% - 36px))}
-@media(min-width:1600px){#root{--garden-frame-max:1440px}}
-@media(min-width:2560px){#root{--garden-frame-max:1760px}}
+#root{--garden-frame-max:none;--garden-frame-width:90%}
+@media(max-width:650px){#root{--garden-frame-width:94%}}
 #root>.garden-trail.wrap{width:100%;max-width:none;padding-inline:0;margin-inline:auto}
 #root>.footer-landscape>.footer{width:var(--garden-frame-width);max-width:var(--garden-frame-max);margin-inline:auto}
-#root>.garden-trail>.elegant-koi:not(.pond-zoom){width:var(--garden-frame-width);max-width:var(--garden-frame-max);padding:clamp(8px,1.6vw,22px);border:0;border-radius:24px;box-shadow:none;background:radial-gradient(ellipse at 50% 52%,rgba(157,199,142,.24) 0%,rgba(168,207,154,.12) 48%,transparent 76%);overflow:visible;isolation:isolate;margin:8px auto 0}
+#root>.garden-trail>.elegant-koi:not(.pond-zoom){width:var(--garden-frame-width);max-width:var(--garden-frame-max);padding:0;border:0;border-radius:24px;box-shadow:none;background:radial-gradient(ellipse at 50% 52%,rgba(157,199,142,.24) 0%,rgba(168,207,154,.12) 48%,transparent 76%);overflow:visible;isolation:isolate;margin:8px auto 0}
 #root>.garden-trail>.elegant-koi.dark:not(.pond-zoom){background:radial-gradient(ellipse at 50% 52%,rgba(57,103,89,.36) 0%,rgba(46,84,76,.18) 48%,transparent 76%)}
 #root>.garden-trail>.elegant-koi:not(.pond-zoom)>svg{background:none;border-radius:0;width:100%;height:auto;max-width:none;overflow:hidden}
 #root>.garden-trail>.elegant-koi:not(.pond-zoom) .koi-heading,#root>.garden-trail>.elegant-koi:not(.pond-zoom) figcaption{padding:8px clamp(8px,2vw,20px);border-radius:16px;background:color-mix(in srgb,var(--surface) 78%,transparent);box-shadow:none}
@@ -55,3 +54,9 @@ html:has(.pond-zoom){overflow:hidden}
 #root>.garden-trail>.garden-trail-bar{padding-inline:18px}
 #root>.garden-trail>.garden-trail-panel{width:var(--garden-frame-width)}
 @media(max-width:650px){#root>.garden-trail>.elegant-koi:not(.pond-zoom){padding:4px 0;border-radius:16px}#root>.garden-trail>.elegant-koi:not(.pond-zoom) .koi-heading,#root>.garden-trail>.elegant-koi:not(.pond-zoom) figcaption{padding:8px 10px}}
+
+/* The landscape stays wide at browser zoom levels and on ultrawide monitors. */
+#root>.garden-trail>.elegant-koi:not(.pond-zoom)>svg{width:100%;height:auto;aspect-ratio:860/480}
+#root>.garden-trail>.elegant-koi:not(.pond-zoom) .koi-heading,#root>.garden-trail>.elegant-koi:not(.pond-zoom) figcaption{width:100%;box-sizing:border-box}
+[data-focus=on] #root>.footer-landscape>.footer{width:calc(100% - 36px);max-width:1320px}
+#root>.footer-landscape{margin-top:0}
