@@ -65,3 +65,5 @@
 [data-motion=playing] .seasonal-rain.token-found span{animation:rainSpirit .85s ease-out both}
 @keyframes rainSpirit{0%,100%{transform:scale(1)}45%{transform:translateY(-3px) scale(1.18);filter:drop-shadow(0 0 12px #8bcadf)}}
 @media(prefers-reduced-motion:reduce){.seasonal-token.token-found span{animation:none!important}}
+
+.journal-backup{display:grid;gap:8px;padding:12px 0;border-block:1px solid var(--line);min-width:0}.journal-backup .journal-actions{display:flex;flex-wrap:wrap;gap:8px}.journal-backup button{min-height:44px}.journal-backup small{overflow-wrap:anywhere}
