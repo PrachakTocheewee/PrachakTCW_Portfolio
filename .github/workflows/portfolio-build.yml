@@ -2,6 +2,8 @@ name: Portfolio build check
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
@@ -32,3 +34,22 @@ jobs:
         run: npx playwright install --with-deps chromium webkit
       - name: Responsive smoke tests
         run: node tests/responsive-smoke.mjs
+
+      - name: Capture actual seasonal and project preview evidence
+        if: always()
+        run: node tests/visual-evidence.mjs
+      - name: Extract original research report for verified model comparison
+        if: always()
+        run: |
+          mkdir -p review-evidence
+          curl --fail --location --max-time 90 --retry 2 'https://raw.githubusercontent.com/PrachakTocheewee/PrachakT_Portfolio/00b413f066e7e8bbe9ab75d61ea1b7b87eb6e59a/public/Project-ST495.pdf' -o /tmp/project-st495.pdf
+          if ! command -v pdftotext >/dev/null; then sudo apt-get update && sudo apt-get install -y poppler-utils; fi
+          pdftotext -layout /tmp/project-st495.pdf review-evidence/research-report.txt
+          grep -in -C 5 -E 'MAPE|1\.566|1,566' review-evidence/research-report.txt | tail -n 200 || true
+      - name: Upload review evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: portfolio-review-evidence
+          path: review-evidence/
+          retention-days: 7

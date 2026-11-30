@@ -42,3 +42,30 @@ body>.ambient-shortcut{position:fixed;z-index:25;right:12px;bottom:calc(76px + e
 @keyframes autumnLeafTravel{0%{transform:translate3d(0,0,0) rotate(-20deg);opacity:0}9%,88%{opacity:.83}35%{transform:translate3d(var(--drift),40vh,0) rotate(100deg)}70%{transform:translate3d(calc(var(--drift)*-.5),80vh,0) rotate(235deg)}100%{transform:translate3d(var(--drift),116vh,0) rotate(360deg);opacity:0}}
 .summer-light{position:absolute;inset:0;pointer-events:none;background:linear-gradient(143deg,rgba(255,231,151,.24),transparent 45%),linear-gradient(128deg,transparent 28%,rgba(255,242,178,.13) 33%,transparent 39%);animation:summerLightBreathe 9s ease-in-out infinite alternate}
 @keyframes summerLightBreathe{from{opacity:.48;transform:translateX(-1vw)}to{opacity:1;transform:translateX(1vw)}}
+
+/* Limit seasonal motion to a garden-height band in both day and night. */
+#root>.season-experience{inset:auto 0 0;height:38vh;height:38dvh;overflow:hidden;mask-image:linear-gradient(to bottom,transparent,#000 19%,#000 94%);z-index:0}
+#root>.season-experience .season-wash{opacity:.09;background:linear-gradient(to top,var(--season-accent),transparent 95%)}
+[data-theme=dark] #root>.season-experience .season-wash{opacity:.035}
+#root>.season-experience .summer-light{display:none}
+#root>.season-experience:not(.season-still) .season-particle{top:-8%;animation-name:gardenPetalLow!important}
+#root>.season-experience.rain:not(.season-still) .season-particle{animation-name:gardenRainLow!important}
+#root>.season-experience.winter:not(.season-still) .season-particle{animation-name:gardenFrostLow!important}
+#root>.season-experience.summer:not(.season-still) .season-particle{animation-name:gardenPollenLow!important}
+#root>.season-experience.autumn:not(.season-still) .season-particle{animation-name:gardenLeafLow!important}
+@keyframes gardenPetalLow{0%{transform:translate3d(0,0,0) rotate(0);opacity:0}12%,86%{opacity:.74}50%{transform:translate3d(var(--drift),19vh,0) rotate(120deg)}100%{transform:translate3d(calc(var(--drift)*1.4),44vh,0) rotate(280deg);opacity:0}}
+@keyframes gardenRainLow{0%{transform:translate3d(3vw,0,0) rotate(9deg);opacity:0}12%,85%{opacity:.56}100%{transform:translate3d(-4vw,44vh,0) rotate(9deg);opacity:0}}
+@keyframes gardenFrostLow{0%{transform:translate3d(0,0,0);opacity:0}12%,88%{opacity:.7}45%{transform:translate3d(var(--drift),19vh,0)}100%{transform:translate3d(0,44vh,0);opacity:0}}
+@keyframes gardenPollenLow{0%{transform:translate3d(0,40vh,0) scale(.6);opacity:0}18%,80%{opacity:.65}60%{transform:translate3d(var(--drift),20vh,0) scale(1)}100%{transform:translate3d(calc(var(--drift)*1.5),5vh,0) scale(.65);opacity:0}}
+@keyframes gardenLeafLow{0%{transform:translate3d(0,0,0) rotate(-20deg);opacity:0}10%,87%{opacity:.8}40%{transform:translate3d(var(--drift),15vh,0) rotate(90deg)}100%{transform:translate3d(calc(var(--drift)*-.5),44vh,0) rotate(260deg);opacity:0}}
+
+/* Garden effects begin at Project 1, never occupy the upper sky. */
+#root>.season-experience{inset:var(--season-band-top,62vh) 0 0;height:auto;mask-image:linear-gradient(to bottom,transparent,#000 12%,#000 94%)}
+#root>.season-experience.winter .season-particle{background:none;clip-path:none;width:calc(var(--size)*1.3);height:calc(var(--size)*1.3);color:#6796b8;filter:drop-shadow(0 0 2px #d5edff)}
+[data-theme=dark] #root>.season-experience.winter .season-particle{color:#e1f4ff;filter:drop-shadow(0 0 3px #8cbfe7)}
+#root .winter-crystal{display:block;width:100%;height:100%;overflow:visible}
+@keyframes gardenPetalLow{0%{transform:translate3d(0,0,0) rotate(0);opacity:0}12%,86%{opacity:.74}50%{transform:translate3d(var(--drift),35vh,0) rotate(120deg)}100%{transform:translate3d(calc(var(--drift)*1.4),78vh,0) rotate(280deg);opacity:0}}
+@keyframes gardenRainLow{0%{transform:translate3d(3vw,0,0) rotate(9deg);opacity:0}12%,85%{opacity:.56}100%{transform:translate3d(-4vw,78vh,0) rotate(9deg);opacity:0}}
+@keyframes gardenFrostLow{0%{transform:translate3d(0,0,0) rotate(0);opacity:0}12%,88%{opacity:.7}45%{transform:translate3d(var(--drift),35vh,0) rotate(45deg)}100%{transform:translate3d(0,78vh,0) rotate(95deg);opacity:0}}
+@keyframes gardenPollenLow{0%{transform:translate3d(0,74vh,0) scale(.6);opacity:0}18%,80%{opacity:.65}60%{transform:translate3d(var(--drift),35vh,0) scale(1)}100%{transform:translate3d(calc(var(--drift)*1.5),5vh,0) scale(.65);opacity:0}}
+@keyframes gardenLeafLow{0%{transform:translate3d(0,0,0) rotate(-20deg);opacity:0}10%,87%{opacity:.8}40%{transform:translate3d(var(--drift),29vh,0) rotate(90deg)}100%{transform:translate3d(calc(var(--drift)*-.5),78vh,0) rotate(260deg);opacity:0}}

@@ -31,7 +31,7 @@ An illustrated, interactive portfolio that combines professional content with an
 
 ### Experience controls
 
-Open **Experience** from the hero or the floating bottom-left button. Focus (default on every new page load), Normal and Explore modes, five selectable seasons plus Bangkok Auto, ambient sound, visual settings reset, and access to the observatories and labs. Settings and discoveries are stored in the current browser; there is no account or cross-device sync.
+Open **Experience** from the hero or the floating bottom-left button. Garden Normal (default on first visit), Focus and Explore modes (last selected mode is remembered), five selectable seasons plus Bangkok Auto, ambient sound, visual settings reset, and access to the observatories and labs. Settings and discoveries are stored in the current browser; there is no account or cross-device sync.
 
 | Effects setting | Behaviour |
 | --- | --- |
@@ -239,3 +239,7 @@ New visitors default to Auto Bangkok; explicit Day/Night choices persist under a
 ### Approved Sakura / Zen garden update
 
 The interactive vector scene uses two ever-blooming cherry trees near the koi pond and seasonal Japanese maple and ginkgo near the discovery meadow. Six chosen koi species in normal motion mode, reduced size, longfin butterfly koi, touch ripples, startle response, bridge, lanterns and animated petal contact rings. The meadow uses the existing pt-flowers key and discovery count (one planting slot per three discoveries rounded up, cap 12); existing saved flowers remain. Dandelion heads stay released during the mounted garden session; the browser reload restores them. Live replay uses the main garden event renderer, history remains a list. Rain particles animate continuously rather than static in paused modes. The visible sound shortcut shares the seasonal audio engine and water sound control. The research card links to the existing original PDF; no invented measured graph. Garden Connect requires a registered Cast receiver and a pairing backend; not implemented here. The approved reference art is a visual direction, not embedded photo assets; the site remains responsive interactive vector graphics. Verify physical-device appearance, audio and performance before claiming complete acceptance.
+
+### Review branch · restoration and seasonal appearance
+
+The research section includes the original clearly labeled illustrative seasonal sketch and a numeric chart of the reported 1.566% MAPE. Other model values and historical series remain unverified; consult the pinned original research report. Garden Normal is the first-visit default, and Focus remains selectable. Seasonal sky palettes, a larger hot summer sun, rain clouds, four shore trees with seasonal foliage, and a connecting stone path have been added. Browser and physical-device verification is required before promoting this branch.
