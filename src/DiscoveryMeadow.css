@@ -31,3 +31,11 @@
 #root .discovery-meadow .discovery-landscape{mask-image:linear-gradient(transparent,#000 12%,#000 94%,transparent);height:100%;width:100%}
 #root .discovery-meadow .discovery-flowers{height:max(220px,23vw)}
 @media(max-width:650px){#root .discovery-meadow .discovery-flowers{height:390px}}
+
+/* Continue the shore path into the same-width meadow without letterboxing. */
+#root>.footer-landscape>.discovery-meadow{display:flex;flex-direction:column;justify-content:center;position:relative;inset:auto;align-self:center;flex:none;width:var(--garden-frame-width,90%);margin:0 auto;padding:12px 0 20px;isolation:isolate;background:linear-gradient(180deg,var(--garden-ground),transparent 94%);border-radius:0;overflow:hidden}
+#root .discovery-meadow .discovery-landscape{mask-image:none;z-index:-1}
+#root .discovery-meadow .discovery-flowers{height:clamp(240px,23vw,430px)}
+#root .discovery-meadow .meadow-heading{align-self:flex-start;margin-inline:clamp(8px,3vw,36px) auto;max-width:calc(100% - 16px)}
+#root .discovery-meadow .meadow-controls{align-self:center}
+@media(max-width:650px){#root .discovery-meadow .discovery-flowers{height:390px}#root .discovery-meadow .meadow-heading{margin-inline:8px auto}}

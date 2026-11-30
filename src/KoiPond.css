@@ -60,3 +60,14 @@ html:has(.pond-zoom){overflow:hidden}
 #root>.garden-trail>.elegant-koi:not(.pond-zoom) .koi-heading,#root>.garden-trail>.elegant-koi:not(.pond-zoom) figcaption{width:100%;box-sizing:border-box}
 [data-focus=on] #root>.footer-landscape>.footer{width:calc(100% - 36px);max-width:1320px}
 #root>.footer-landscape{margin-top:0}
+
+/* Garden Connect draft: the pond and planting meadow share a centred path. */
+#root{--garden-path-edge:#958c70;--garden-path-fill:#d0c4a3;--garden-ground:#a8cb80}
+[data-theme=dark] #root{--garden-path-edge:#52615e;--garden-path-fill:#78837c;--garden-ground:#345b4f}
+[data-theme=light][data-season=winter] #root{--garden-ground:#d6e0dd}
+[data-theme=light][data-season=autumn] #root{--garden-ground:#c9b779}
+#root>.garden-trail>.elegant-koi:not(.pond-zoom){display:flex;flex-direction:column;gap:0;background:linear-gradient(180deg,transparent 30%,var(--garden-ground) 100%);border-radius:0;margin-bottom:0}
+#root>.garden-trail>.elegant-koi:not(.pond-zoom) .koi-heading{order:0}
+#root>.garden-trail>.elegant-koi:not(.pond-zoom) figcaption{order:1;margin:0 0 4px}
+#root>.garden-trail>.elegant-koi:not(.pond-zoom)>svg{order:2;flex:none}
+#root>.garden-trail:has(.elegant-koi:not(.pond-zoom))+.footer-landscape{margin-top:0}
