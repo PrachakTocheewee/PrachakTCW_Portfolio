@@ -25,3 +25,9 @@
 .discovery-flowers>.discovery-flower:nth-child(15){--plant-x:40%;--plant-y:94%;--plant-mobile-x:12%;--plant-mobile-y:91%;--plant-height:66px}
 .discovery-flowers>.discovery-flower:nth-child(16){--plant-x:62%;--plant-y:54%;--plant-mobile-x:89%;--plant-mobile-y:91%;--plant-height:77px}
 @media(max-width:600px){#root .discovery-meadow .discovery-flowers{height:390px;margin-block:20px 12px}#root .discovery-meadow .discovery-flowers>.discovery-flower{left:var(--plant-mobile-x,20%);top:var(--plant-mobile-y,80%);width:44px;height:60px}#root .discovery-meadow .meadow-controls{width:100%;justify-content:center}#root .discovery-meadow .meadow-controls small{flex-basis:100%}}
+
+/* Size the planting landscape with the same frame as the pond, without stretching its artwork. */
+#root>.footer-landscape>.discovery-meadow{width:var(--garden-frame-width,90%);align-self:center;max-width:none;margin-inline:auto;padding-inline:0;min-height:0}
+#root .discovery-meadow .discovery-landscape{mask-image:linear-gradient(transparent,#000 12%,#000 94%,transparent);height:100%;width:100%}
+#root .discovery-meadow .discovery-flowers{height:max(220px,23vw)}
+@media(max-width:650px){#root .discovery-meadow .discovery-flowers{height:390px}}
