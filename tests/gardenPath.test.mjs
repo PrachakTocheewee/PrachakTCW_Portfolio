@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {pathGeometry,stoneRows} from '../src/gardenPath.js';
+for(const w of [252,350,768,1728,3456])test('path geometry stays within its garden frame at '+w,()=>{const g=pathGeometry(w,520);assert.equal(g.center(0),w/2);assert.ok(g.start>=22&&g.mid<=108);assert.ok(g.end<g.h);for(const s of stoneRows(w,520)){assert.ok(s.width>0&&s.height>0&&s.x>=0&&s.x+s.width<=w&&s.y>=0&&s.y+s.height<=g.end)}});

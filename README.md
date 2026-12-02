@@ -31,12 +31,12 @@ An illustrated, interactive portfolio that combines professional content with an
 
 ### Experience controls
 
-Open **Experience** from the hero or the floating bottom-left button. Garden Normal (default on first visit), Focus and Explore modes (last selected mode is remembered), five selectable seasons plus Bangkok Auto, ambient sound, visual settings reset, and access to the observatories and labs. Settings and discoveries are stored in the current browser; there is no account or cross-device sync.
+Open **Experience** from the hero or the floating bottom-left button. Focus (default on first visit), Garden Normal and Explore modes (last selected mode is remembered), five selectable seasons plus Bangkok Auto, ambient sound, visual settings reset, and access to the observatories and labs. Settings and discoveries are stored in the current browser; there is no account or cross-device sync.
 
 | Effects setting | Behaviour |
 | --- | --- |
 | Auto | Adapts to supported battery and performance signals |
-| Balanced | Limits visual workload on smaller screens |
+| Balanced (default) | Normal performance; limits visual workload on smaller screens |
 | Maximum | Enhanced effects; koi simulation target up to 240 FPS, limited by device/browser refresh rate |
 | Battery Saver | Reduced particles and koi updates; pauses heavy decorative animation and sound |
 | Focus / reduced motion | Reduces or removes decorative movement so portfolio content remains readable |

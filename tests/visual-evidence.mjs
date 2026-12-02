@@ -8,14 +8,14 @@ try{
  for(let i=0;i<50;i++){try{if((await fetch('http://127.0.0.1:4173')).ok)break}catch{}await new Promise(r=>setTimeout(r,200))}
  for(const [w,h] of [[390,844],[1920,1080]]){
  const ctx=await browser.newContext({viewport:{width:w,height:h},timezoneId:'Asia/Bangkok',reducedMotion:'no-preference'});
- await ctx.addInitScript(()=>{localStorage.setItem('garden-motion','on');localStorage.setItem('garden-performance-v1','balanced');localStorage.setItem('portfolio-theme-choice-v2','light')});
+ await ctx.addInitScript(()=>{localStorage.setItem('garden-motion','on');localStorage.setItem('garden-performance-v1','balanced');localStorage.setItem('portfolio-theme-choice-v2','light');localStorage.setItem('portfolio-experience-v2','explore')});
  const p=await ctx.newPage();await p.goto('http://127.0.0.1:4173');await p.locator('#projects').scrollIntoViewIfNeeded();await p.locator('#projects .featured').screenshot({path:out+'/research-'+w+'.png'});
  for(const theme of ['light','dark']){
  if(theme==='dark')await p.getByRole('switch',{name:'Night mode'}).click();
  for(const s of ['spring','summer','rain','autumn','winter']){
  await p.locator('#season-controls select').selectOption(s);await p.waitForFunction(s=>document.documentElement.dataset.season===s,s);
  await p.evaluate(()=>scrollTo({top:0,behavior:'instant'}));await p.waitForTimeout(1100);await p.screenshot({path:out+'/'+theme+'-'+s+'-'+w+'-sky.png'});
- await p.locator('#koi-garden').scrollIntoViewIfNeeded();await p.waitForTimeout(400);await p.locator('#koi-garden').screenshot({path:out+'/'+theme+'-'+s+'-'+w+'-pond.png'});
+ await p.locator('#koi-garden').scrollIntoViewIfNeeded();await p.waitForTimeout(400);await p.locator('#koi-garden').screenshot({path:out+'/'+theme+'-'+s+'-'+w+'-pond.png'});if(s==='spring')await p.locator('#discovery-meadow').screenshot({path:out+'/'+theme+'-'+w+'-meadow.png'});
  }}
  await ctx.close();
  }

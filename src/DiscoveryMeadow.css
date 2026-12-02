@@ -43,3 +43,6 @@
 /* Preserve shared landscape geometry regardless of stylesheet import order. */
 #root>.footer-landscape>.footer.wrap{width:var(--garden-frame-width,90%);max-width:var(--garden-frame-max,none);margin-inline:auto;box-sizing:border-box}
 [data-focus=on] #root>.footer-landscape>.footer.wrap{width:calc(100% - 36px);max-width:1320px}
+
+/* Screen-space paving avoids stretching the stone texture on portrait screens. */
+#root .discovery-meadow .meadow-stone-path{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;overflow:hidden}#root .discovery-meadow .discovery-flowers{z-index:1}#root .discovery-meadow .meadow-heading,#root .discovery-meadow .meadow-controls{z-index:2}
