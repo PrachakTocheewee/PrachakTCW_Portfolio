@@ -15,7 +15,7 @@ try{
  for(const s of ['spring','summer','rain','autumn','winter']){
  await p.locator('#season-controls select').selectOption(s);await p.waitForFunction(s=>document.documentElement.dataset.season===s,s);
  await p.evaluate(()=>scrollTo({top:0,behavior:'instant'}));await p.waitForTimeout(1100);await p.screenshot({path:out+'/'+theme+'-'+s+'-'+w+'-sky.png'});
- await p.locator('#koi-garden').scrollIntoViewIfNeeded();await p.waitForTimeout(400);await p.locator('#koi-garden').screenshot({path:out+'/'+theme+'-'+s+'-'+w+'-pond.png'});if(s==='spring')await p.locator('#discovery-meadow').screenshot({path:out+'/'+theme+'-'+w+'-meadow.png'});
+ await p.locator('#koi-garden').scrollIntoViewIfNeeded();await p.waitForTimeout(400);await p.locator('#koi-garden').screenshot({path:out+'/'+theme+'-'+s+'-'+w+'-pond.png'});if(s==='spring'){await p.locator('#discovery-meadow').screenshot({path:out+'/'+theme+'-'+w+'-meadow.png'});const pond=p.locator('#koi-garden');const feed=pond.getByRole('button',{name:'Feed koi',exact:true});if(theme==='light'){await feed.click();await feed.click();await feed.click()}await pond.getByRole('button',{name:'Dragon Gate ✧',exact:true}).click();await p.waitForTimeout(5000);await pond.screenshot({path:out+'/'+theme+'-'+w+'-dragon.png'});await pond.locator('[data-dragon-gate]').waitFor({state:'detached',timeout:12000})}
  }}
  await ctx.close();
  }
