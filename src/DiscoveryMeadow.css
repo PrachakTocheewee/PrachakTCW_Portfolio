@@ -2,7 +2,7 @@
 /* A full-width planting area, with stable alternating positions on both sides of the path. */
 #root>.footer-landscape{display:flex;flex-direction:column;align-items:center}
 #root>.footer-landscape>.discovery-meadow{width:100%;max-width:none;flex:none;align-self:stretch;min-width:0;box-sizing:border-box;padding:18px clamp(12px,3vw,48px) 18px;overflow:hidden}
-#root>.footer-landscape>.footer{width:100%;flex:none}
+#root>.footer-landscape>.footer{width:var(--garden-frame-width,90%);max-width:var(--garden-frame-max,none);min-width:0;flex:none;box-sizing:border-box;align-self:center;margin-inline:auto}
 #root .discovery-meadow .discovery-landscape{mask-image:linear-gradient(transparent,#000 23%,#000 88%,transparent)}
 #root .discovery-meadow .discovery-flowers{display:block;position:relative;width:100%;min-height:0;height:clamp(215px,20vw,330px);padding:0;margin:10px auto 16px}
 #root .discovery-meadow .discovery-flowers>.discovery-flower{position:absolute;left:var(--plant-x,24%);top:var(--plant-y,70%);transform:translate(-50%,-100%);width:clamp(44px,4.1vw,60px);height:var(--plant-height,72px);margin:0;z-index:1;touch-action:manipulation}
@@ -39,3 +39,7 @@
 #root .discovery-meadow .meadow-heading{align-self:flex-start;margin-inline:clamp(8px,3vw,36px) auto;max-width:calc(100% - 16px)}
 #root .discovery-meadow .meadow-controls{align-self:center}
 @media(max-width:650px){#root .discovery-meadow .discovery-flowers{height:390px}#root .discovery-meadow .meadow-heading{margin-inline:8px auto}}
+
+/* Preserve shared landscape geometry regardless of stylesheet import order. */
+#root>.footer-landscape>.footer.wrap{width:var(--garden-frame-width,90%);max-width:var(--garden-frame-max,none);margin-inline:auto;box-sizing:border-box}
+[data-focus=on] #root>.footer-landscape>.footer.wrap{width:calc(100% - 36px);max-width:1320px}
