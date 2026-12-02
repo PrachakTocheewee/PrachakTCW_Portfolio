@@ -21,7 +21,7 @@ jobs:
       - name: Install locked dependencies
         run: npm ci
       - name: Test festival calendar
-        run: node --test tests/festivalCalendar.test.mjs tests/koiMotion.test.mjs tests/skySchedule.test.mjs tests/gardenProgress.test.mjs tests/pondTiming.test.mjs tests/skyDomeProjection.test.mjs
+        run: node --test tests/festivalCalendar.test.mjs tests/koiMotion.test.mjs tests/skySchedule.test.mjs tests/gardenProgress.test.mjs tests/pondTiming.test.mjs tests/skyDomeProjection.test.mjs tests/gardenEventTiming.test.mjs
       - name: Compile portfolio
         run: npm run build
       - name: Verify static output and Worker config
