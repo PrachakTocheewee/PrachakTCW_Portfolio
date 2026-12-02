@@ -1,5 +1,6 @@
+import {ARCHIVE_KEY,validGardenEvent,mergeGardenEvents} from './gardenEventArchive.js';
 // Local, versioned progress backup. Never exports browser credentials or analytics data.
-export const PROGRESS_KEYS=['portfolio-garden-discoveries-v1','portfolio-garden-discovery-dates-v2','pt-flowers','pt-areas','pt-doors','portfolio-creator-postcards-v1','portfolio-finale-history-v1'];
+export const PROGRESS_KEYS=['portfolio-garden-discoveries-v1','portfolio-garden-discovery-dates-v2','pt-flowers','pt-areas','pt-doors','portfolio-creator-postcards-v1','portfolio-finale-history-v1',ARCHIVE_KEY];
 const [discoveries,dates,flowers,areas,doors,postcards,finales]=PROGRESS_KEYS;
 const zones=['about','projects','skills','experience','contact'];
 const kinds=['Dandelion','Daisy','Tulip','Lavender','Baby’s Breath','Cosmos','🌼','🌷','🌸','🌻'];
@@ -14,6 +15,7 @@ function validate(key,value,validDiscovery){
  if(key===areas||key===doors)return array(value,x=>zones.includes(x),5);
  if(key===postcards)return array(value,id);
  if(key===finales)return array(value,x=>[20,40,60].includes(x),3);
+ if(key===ARCHIVE_KEY)return mergeGardenEvents(array(value,validGardenEvent,80));
  throw Error('Unknown progress key')
 }
 function local(storage,key,valid){const raw=storage.getItem(key);if(raw===null)return key===dates?{}:[];return validate(key,JSON.parse(raw),valid)}
@@ -28,6 +30,7 @@ export function restoreProgress(storage,backup,validDiscovery){
   let merged;
   if(key===dates){merged={...current};for(const [k,v] of Object.entries(next)){if(!own(merged,k)||Date.parse(v)<Date.parse(merged[k]))merged[k]=v}}
   else if(key===flowers)merged=mergeFlowers(current,next);
+  else if(key===ARCHIVE_KEY)merged=mergeGardenEvents(current,next);
   else merged=[...new Set([...current,...next])];
   previous.set(key,storage.getItem(key));changes.push([key,JSON.stringify(merged)]);
  }
