@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {wrapYaw,normalizeCamera,horizontalVector,projectHorizontal,dragCamera} from '../src/skyDomeProjection.js';
+const near=(a,b)=>Math.abs(a-b)<1e-8;
+test("center of view",()=>assert.ok((()=>{let p=projectHorizontal(90,20,{yaw:90,pitch:20},800,400);return near(p.x,400)&&near(p.y,200)})()));
+test("full turn invariant",()=>assert.ok((()=>{let a=projectHorizontal(12,35,{yaw:10,pitch:30},800,400),b=projectHorizontal(12,35,{yaw:370,pitch:30},800,400);return near(a.x,b.x)&&near(a.y,b.y)})()));
+test("behind camera clipped",()=>assert.ok((()=>projectHorizontal(180,0,{yaw:0,pitch:0},800,400)===null)()));
+test("east and west placement",()=>assert.ok((()=>{let e=projectHorizontal(15,0,{yaw:0},800,400),w=projectHorizontal(345,0,{yaw:0},800,400);return e.x>400&&w.x<400})()));
+test("pitch elevates center",()=>assert.ok((()=>{let a=projectHorizontal(0,30,{yaw:0,pitch:0},800,400),b=projectHorizontal(0,30,{yaw:0,pitch:30},800,400);return a.y<b.y&&near(b.y,200)})()));
+test("clamp pitch and fov",()=>assert.ok((()=>{let c=normalizeCamera(-10,120,500);return c.yaw===350&&c.pitch===85&&c.fov===110})()));
+test("drag preserves camera constraints",()=>assert.ok((()=>{let c=dragCamera({yaw:2,pitch:80,fov:60},100,200,400);return c.yaw===347&&c.pitch===85})()));
+test("invalid dimensions",()=>assert.ok((()=>projectHorizontal(0,0,{},0,400)===null)()));
