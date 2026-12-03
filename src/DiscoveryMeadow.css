@@ -46,3 +46,6 @@
 
 /* Screen-space paving avoids stretching the stone texture on portrait screens. */
 #root .discovery-meadow .meadow-stone-path{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;overflow:hidden}#root .discovery-meadow .discovery-flowers{z-index:1}#root .discovery-meadow .meadow-heading,#root .discovery-meadow .meadow-controls{z-index:2}
+
+/* The seeds are mounted in the body, beyond the meadow's clipped landscape. */
+.meadow-airborne-seeds{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:4;contain:layout paint;color:#fffdf1}.meadow-airborne-seeds>span{position:absolute;display:block;width:15px;height:21px;margin:-10px 0 0 -7px;animation:meadowAirFlight var(--duration) var(--delay) linear both;pointer-events:none}.meadow-airborne-seeds svg{display:block;width:100%;height:100%;transform:scale(var(--seed-scale));filter:drop-shadow(0 0 1px #6a776888)}.meadow-airborne-seeds.dark svg{filter:drop-shadow(0 0 1px #e6f5ed88)}@keyframes meadowAirFlight{0%{transform:translate(0,0) rotate(0);opacity:0}5%{opacity:1}36%{transform:translate(var(--mx),var(--my)) rotate(28deg);opacity:1}80%{opacity:.9}100%{transform:translate(var(--dx),var(--dy)) rotate(var(--rotation));opacity:0}}@media(prefers-reduced-motion:reduce){.meadow-airborne-seeds{display:none}}[data-focus=on] .meadow-airborne-seeds{display:none}
