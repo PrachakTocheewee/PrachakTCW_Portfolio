@@ -62,3 +62,7 @@
 #root>.footer-landscape>.discovery-meadow{max-width:var(--garden-frame-max,none);width:var(--garden-frame-width,90%);margin:0 auto;overflow:hidden}
 #root .discovery-meadow .discovery-landscape{mask-image:none;opacity:1}
 #root>.garden-trail>.elegant-koi:not(.pond-zoom)>svg{display:block;flex:none;margin-bottom:0}
+
+/* Decorative night-sky wrapper must not intercept taps through its empty space. */
+#root .secret-constellation{pointer-events:none}#root .secret-constellation button{pointer-events:auto}#root .secret-constellation svg,#root .secret-constellation span{pointer-events:none}
+#root .discovery-meadow .discovery-flower{scroll-margin-block:100px;scroll-margin-inline:12px}
