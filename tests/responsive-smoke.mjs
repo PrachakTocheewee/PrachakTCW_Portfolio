@@ -32,11 +32,12 @@ try{
  console.log('CHECKED '+key);
  }finally{await context.close()}
  }
- // Separate behavioral tests: do not use the reduced-motion context above.
+ // Separate behavioral tests: do not use the reduced-motion context above. Use a fresh browser process per live session, so prior viewport allocations cannot contaminate a single-device stability test.
  for(const [width,height] of [[390,844],[844,390],[1920,1080]]){
  const key=name+' '+width+'x'+height+' live motion';
- const context=await browser.newContext({viewport:{width,height},hasTouch:width<1100,reducedMotion:'no-preference',timezoneId:'Asia/Bangkok'});
- const page=await context.newPage();page.setDefaultTimeout(10000);const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ const liveBrowser=await engine.launch({headless:true});
+ const context=await liveBrowser.newContext({viewport:{width,height},hasTouch:width<1100,reducedMotion:'no-preference',timezoneId:'Asia/Bangkok'});
+ const page=await context.newPage();page.setDefaultTimeout(10000);const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('crash',()=>errors.push('Browser page crashed during live motion'));
  try{
  await context.addInitScript(()=>{localStorage.setItem('portfolio-experience-v2','focus');localStorage.setItem('garden-motion','on');localStorage.setItem('garden-performance-v1','balanced')});
  await page.goto(base,{waitUntil:'domcontentloaded'});
@@ -58,7 +59,7 @@ try{
  await check(key+' all five seasonal particles move',async()=>{const select=page.locator('#season-controls select');for(const season of ['spring','summer','rain','autumn','winter']){await select.selectOption(season);const particle=page.locator('.season-experience.'+season+' .season-particle').first();await particle.waitFor({state:'attached'});const before=await particle.evaluate(e=>getComputedStyle(e).transform);await page.waitForTimeout(350);await page.waitForFunction(({season,before})=>Array.from(document.querySelectorAll('.season-experience.'+season+' .season-particle')).some(e=>getComputedStyle(e).transform!==before),{season,before});await page.locator('#projects .featured').scrollIntoViewIfNeeded();await page.waitForTimeout(200);const band=await page.locator('.season-experience').boundingBox();assert.ok(band.y>=height*.29&&band.height<=height*.71+2,JSON.stringify(band));if(season==='winter')assert.ok(await page.locator('.winter-crystal').count()>0);}await select.selectOption('auto')});
  await check(key+' five distinct daylight skies and seasonal trees',async()=>{if(await page.getByRole('switch',{name:'Night mode'}).getAttribute('aria-checked')==='true')await page.getByRole('switch',{name:'Night mode'}).click();const select=page.locator('#season-controls select'),skies=[];for(const season of ['spring','summer','rain','autumn','winter']){await select.selectOption(season);await page.waitForFunction(s=>document.documentElement.dataset.season===s,season);skies.push(await page.locator('.day-sky').evaluate(e=>getComputedStyle(e).backgroundImage));assert.equal(await pond.locator('[data-tree-season='+season+']').count(),4);if(season==='rain')assert.equal(await page.locator('.day-sky .sun').evaluate(e=>getComputedStyle(e).display),'none');if(season==='summer')assert.ok(parseFloat(await page.locator('.day-sky .sun').evaluate(e=>getComputedStyle(e).width))>=140)}assert.equal(new Set(skies).size,5);await page.getByRole('switch',{name:'Night mode'}).click();await page.waitForFunction(()=>document.documentElement.dataset.theme==='dark');const nights=[];for(const s of ['spring','summer','rain','autumn','winter']){await select.selectOption(s);await page.waitForFunction(v=>document.documentElement.dataset.season===v,s);nights.push(await page.locator('.night-sky').evaluate(e=>getComputedStyle(e).backgroundImage))}assert.equal(new Set(nights).size,1);assert.equal(await page.locator('.constellation-atlas [data-constellation]').count(),12);await select.selectOption('auto')});
  await check(key+' runtime',async()=>assert.deepEqual(errors,[]));
- }finally{await context.close()}
+ }finally{await context.close();await liveBrowser.close()}
  }
  // A new page and installed clock BEFORE app startup avoid mixing real and synthetic performance.now().
  for(const theme of ['light','dark']){

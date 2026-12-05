@@ -84,3 +84,9 @@ html.pond-camera-open{overflow:hidden}
 .elegant-koi :is(.pond-surface-light,.pond-sky-reflection,.pond-waterfall,.pond-rain-ring,.pond-floating-leaf,.pond-bubble,.koi-ripple,.pond-caustics,.koi-light-trail,.sakura-petal-arrival){pointer-events:none}
 
 .elegant-koi .pond-sky-reflection,.elegant-koi .pond-surface-light,.elegant-koi .pond-waterfall{pointer-events:none}
+
+/* Keep the camera backdrop bounded to the viewport, rather than a 100vmax shadow surface. */
+html.pond-camera-open #root>.garden-trail::before{content:"";position:fixed;inset:0;background:#081620b0;pointer-events:none;z-index:59}
+#root .elegant-koi.pond-zoom{box-shadow:none}
+/* Avoid costly SVG filter surfaces on compact screens, preserving all six moving fish and water layers. */
+@media(max-width:932px){.elegant-koi .pond-moonflower,.elegant-koi .stone-lantern-lit{filter:none}.elegant-koi>svg{contain:paint}}
