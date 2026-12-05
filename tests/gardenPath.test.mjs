@@ -3,3 +3,5 @@ for(const w of [252,350,768,1728,3456])test('path geometry stays within its gard
 
 test('wider path preserves centered pond connector and scales proportionally on mobile and desktop',()=>{for(const w of [252,350,768,1728,3456]){const g=pathGeometry(w,520);assert.equal(g.start,w*72/860);assert.equal(g.mid,g.start*1.16);assert.ok(g.mid>=g.start);assert.equal(g.center(0),w/2)}});
 test('flagstones have stable, varied rounded outlines',()=>{const a=flagstoneOutline(36,18,0),b=flagstoneOutline(36,18,1);assert.notEqual(a,b);assert.equal(a,flagstoneOutline(36,18,0));assert.ok(a.startsWith('M')&&a.endsWith('Z')&&a.includes('Q'));assert.ok(!a.includes('NaN'))});
+
+test('paver rows stagger the central joint instead of forming a straight seam',()=>{const rows=stoneRows(1200,460);const offsets=rows.filter((_,i)=>i%2===0).map(s=>s.x+s.width);assert.ok(Math.max(...offsets)-Math.min(...offsets)>12)});
