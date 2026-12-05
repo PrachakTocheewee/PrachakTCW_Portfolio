@@ -96,3 +96,9 @@ body{font-size:clamp(15px,1.05vw,17px);line-height:1.7}.hero h1{font-size:clamp(
 [data-theme=dark] #root .sky-scene .night-sky .twinkling::before{background:#fff6df;clip-path:polygon(50% 0,62% 34%,98% 36%,70% 59%,79% 94%,50% 73%,21% 94%,30% 59%,2% 36%,38% 34%)}
 [data-theme=dark] #root .sky-scene .night-sky .twinkling:nth-of-type(3n)::before{background:#e1edff}
 @keyframes fivePointTwinkle{0%{opacity:.42;transform:scale(.8)}48%{opacity:1;transform:scale(1.18)}100%{opacity:.68;transform:scale(.94)}}
+
+/* Celestial occlusion: the atlas and all decorative stars are behind the opaque lunar disc in one stacking context. */
+#root .sky-scene .night-sky>.moon-background-atlas{position:absolute;inset:0;z-index:1;pointer-events:none}
+#root .sky-scene .night-sky>.moon[data-opaque-moon]{z-index:10;isolation:isolate;pointer-events:none}
+#root .sky-scene .night-sky>.moon[data-opaque-moon] svg{display:block;opacity:1}
+#root>.moon-wish-note{position:fixed;left:50%;right:auto;top:auto;bottom:calc(72px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);max-width:calc(100vw - 36px);text-align:center;pointer-events:none}
