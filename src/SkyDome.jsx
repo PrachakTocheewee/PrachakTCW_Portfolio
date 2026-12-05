@@ -2,7 +2,7 @@ import React,{useEffect,useId,useMemo,useRef,useState} from 'react';
 import {constellationGroups,horizontal} from './RealSky.jsx';
 import {sunPosition,moonPosition} from './skySchedule.js';
 import {lunar,moonPath} from './SkyScene.jsx';
-import {normalizeCamera,dragCamera,projectHorizontal} from './skyDomeProjection.js';
+import {normalizeCamera,dragCamera,pinchCamera,projectHorizontal} from './skyDomeProjection.js';
 
 const W=1000,H=520,initial=()=>normalizeCamera(0,15,75),rad=Math.PI/180;
 const directions=['N','NE','E','SE','S','SW','W','NW'];
@@ -22,7 +22,7 @@ export function SkyDome({date,night,still,deepSky=[]}){
  const point=e=>({x:e.clientX,y:e.clientY});
  const distance=a=>Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);
  const down=e=>{if(e.pointerType==='mouse'&&e.button!==0)return;if(pointers.current.size>=2)return;try{e.currentTarget.setPointerCapture(e.pointerId)}catch{}pointers.current.set(e.pointerId,point(e))};
- const move=e=>{const old=pointers.current.get(e.pointerId);if(!old)return;const before=[...pointers.current.values()],next=point(e),c=current.current;pointers.current.set(e.pointerId,next);if(before.length===2){const a=distance(before),b=distance([...pointers.current.values()]);if(a>5&&b>5)set({...c,fov:2*Math.atan(Math.tan(c.fov*rad/2)*a/b)/rad});return}set(dragCamera(c,next.x-old.x,next.y-old.y,svg.current?.getBoundingClientRect().height||H))};
+ const move=e=>{const old=pointers.current.get(e.pointerId);if(!old)return;const before=[...pointers.current.values()],next=point(e),c=current.current;pointers.current.set(e.pointerId,next);if(before.length===2){const a=distance(before),b=distance([...pointers.current.values()]);set(pinchCamera(c,a,b));return}set(dragCamera(c,next.x-old.x,next.y-old.y,(svg.current?Math.min(svg.current.clientHeight,svg.current.clientWidth*H/W):H)||H))};
  const up=e=>pointers.current.delete(e.pointerId);
  const key=e=>{const c=current.current;const directions={ArrowLeft:[-10,0],ArrowRight:[10,0],ArrowUp:[0,10],ArrowDown:[0,-10]};if(directions[e.key]){e.preventDefault();const [x,y]=directions[e.key];set({...c,yaw:c.yaw+x,pitch:c.pitch+y})}else if(e.key==='+'||e.key==='-'){e.preventDefault();zoom(e.key==='+'?-10:10)}else if(e.key==='Home'){e.preventDefault();set(initial())}};
  const save=()=>{try{const clone=svg.current.cloneNode(true);clone.setAttribute('xmlns','http://www.w3.org/2000/svg');clone.setAttribute('width',String(W));clone.setAttribute('height',String(H));const url=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(clone)],{type:'image/svg+xml'}));const a=document.createElement('a');a.href=url;a.download='bangkok-sky-dome.svg';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);M('Saved a static sky illustration.')}catch{M('Image export is unavailable.')}};
