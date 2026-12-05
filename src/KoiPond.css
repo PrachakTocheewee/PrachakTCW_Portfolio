@@ -53,7 +53,7 @@ html.pond-camera-open{overflow:hidden}
 #root>.garden-trail>.elegant-koi:not(.pond-zoom) figcaption{margin-top:4px}
 #root>.garden-trail>.garden-trail-bar{padding-inline:18px}
 #root>.garden-trail>.garden-trail-panel{width:var(--garden-frame-width)}
-@media(max-width:650px){#root>.garden-trail>.elegant-koi:not(.pond-zoom){padding:4px 0;border-radius:16px}#root>.garden-trail>.elegant-koi:not(.pond-zoom) .koi-heading,#root>.garden-trail>.elegant-koi:not(.pond-zoom) figcaption{padding:8px 10px}}
+@media(max-width:650px){#root>.garden-trail>.elegant-koi:not(.pond-zoom){padding:4px 0 0;border-radius:16px}#root>.garden-trail>.elegant-koi:not(.pond-zoom) .koi-heading,#root>.garden-trail>.elegant-koi:not(.pond-zoom) figcaption{padding:8px 10px}}
 
 /* The landscape stays wide at browser zoom levels and on ultrawide monitors. */
 #root>.garden-trail>.elegant-koi:not(.pond-zoom)>svg{width:100%;height:auto;aspect-ratio:860/480}
