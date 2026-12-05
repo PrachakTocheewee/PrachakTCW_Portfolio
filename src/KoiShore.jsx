@@ -32,10 +32,10 @@ function RockCascade({night,compact=false}){return <g data-waterfall-tiers="3" t
  <defs><clipPath id={id}><path d={shape}/></clipPath><linearGradient id={id+'-sheet'} x1="0" y1="0" x2=".08" y2="1"><stop stopColor="#d7faf4" stopOpacity=".82"/><stop offset=".24" stopColor="#9dd9d7" stopOpacity=".47"/><stop offset=".76" stopColor="#81c6cc" stopOpacity=".33"/><stop offset="1" stopColor="#eafffa" stopOpacity=".85"/></linearGradient><linearGradient id={id+'-streak'} x1="0" y1="0" x2="0" y2="1"><stop stopColor="#efffff" stopOpacity=".04"/><stop offset=".4" stopColor="#efffff" stopOpacity=".52"/><stop offset=".86" stopColor="#fff" stopOpacity=".87"/><stop offset="1" stopColor="#e5fffa" stopOpacity=".04"/></linearGradient></defs>
  <path d={shape} fill={'url(#'+id+'-sheet)'}/>
  <g clipPath={'url(#'+id+')'} fill="none" strokeLinecap="round">
- {range(n).map(j=>{const xx=left+3+j*(right-left-6)/(n-1),bend=(rnd(j+i*17)-.5)*9;return <path key={j} d={'M'+xx+' '+(top-3)+'C'+(xx+bend*.4)+' '+(top+h*.3)+' '+(xx-bend*.45)+' '+(top+h*.7)+' '+(xx+bend)+' '+(top+h+7)} stroke={j%4===0?'#438e95':'#e5fff9'} strokeWidth={2+rnd(j+3)*3} opacity={.13+rnd(j+33)*.21}/>})}
- <g className="cascade-flow-sheet" data-flow-tier={i+1} style={{'--flow-travel':h+'px','--flow-time':(.83-i*.10)+'s','--flow-delay':(-i*.23)+'s'}}>
+ {range(n).map(j=>{const xx=left+3+j*(right-left-6)/(n-1),bend=(rnd(j+i*17)-.5)*9;return <path key={j} d={'M'+xx+' '+(top-3)+'C'+(xx+bend*.4)+' '+(top+h*.3)+' '+(xx-bend*.45)+' '+(top+h*.7)+' '+(xx+bend)+' '+(top+h+7)} stroke={j%4===0?'#438e95':'#e5fff9'} strokeWidth={2+rnd(j+3)*3} opacity={.09+rnd(j+33)*.13}/>})}
+ <g className="cascade-flow-sheet" data-flow-tier={i+1} data-travel={h} data-period={1.18-i*.16} transform={'translate(0 '+(-h*.6)+')'}>
  {[-1,0,1].map(tile=><g key={tile} transform={'translate(0 '+(top+tile*h)+')'}>
- {range(n).map(j=>{const xx=left+3+j*(right-left-6)/(n-1),dy=rnd(j+i*37)*h*.77,len=h*(.42+rnd(j+13)*.56),bend=(rnd(j+35)-.5)*6;return <path key={j} className="cascade-stream" d={'M'+xx+' '+dy+'q'+bend+' '+(len*.56)+' '+(bend*.5)+' '+len} stroke={j%4===0?'#a5e4e3':'#f3fffc'} strokeWidth={1.1+rnd(j+19)*1.65} opacity={.32+rnd(j+51)*.42}/>})}
+ {range(n).map(j=>{const xx=left+3+j*(right-left-6)/(n-1),dy=rnd(j+i*37)*h*.86,len=h*(.14+rnd(j+13)*.36),bend=(rnd(j+35)-.5)*6;return <path key={j} className="cascade-stream" d={'M'+xx+' '+dy+'q'+bend+' '+(len*.56)+' '+(bend*.5)+' '+len} stroke={j%4===0?'#5fa8ae':'#f5fffc'} strokeWidth={1.6+rnd(j+19)*2.05} opacity={.63+rnd(j+51)*.34}/>})}
  </g>)}
  </g>
  </g>

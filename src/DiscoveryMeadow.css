@@ -66,3 +66,6 @@
 /* Decorative night-sky wrapper must not intercept taps through its empty space. */
 #root .secret-constellation{pointer-events:none}#root .secret-constellation button{pointer-events:auto}#root .secret-constellation svg,#root .secret-constellation span{pointer-events:none}
 #root .discovery-meadow .discovery-flower{scroll-margin-block:100px;scroll-margin-inline:12px}
+
+/* User-triggered seed flights remain visible above the isolated root and drift over the actual viewport. */
+.meadow-airborne-seeds{z-index:25;color:#fffef1}.meadow-airborne-seeds>span{animation-play-state:running;will-change:transform,opacity}.meadow-airborne-seeds svg{filter:drop-shadow(0 0 1px #294d4bcc) drop-shadow(0 0 2px #294d4b99)}
