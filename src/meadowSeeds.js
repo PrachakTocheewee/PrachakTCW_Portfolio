@@ -12,7 +12,4 @@ export function seedFlight(x,y,width,height,serial=0){
  });
 }
 // Plants occupy both side banks; reserve the centre path and the controls.
-export function meadowWildflowers(count=76){return Array.from({length:count},(_,i)=>{
- const side=i%2, depth=.32+.64*rnd(i+88), x=side?570+302*rnd(i+17):28+302*rnd(i+17);
- return {x,y:depth*280,scale:.65+depth*.6+rnd(i+8)*.32,kind:i%5===0?'yellow':i%7===0?'pink':'white',tilt:(rnd(i+44)-.5)*19};
-})}
+export function meadowWildflowers(count=216){const kinds=['daisy','white','yellow','pink','lavender'];return Array.from({length:count},(_,i)=>{const side=i%2,j=Math.floor(i/2),cols=9,rows=Math.ceil(Math.ceil(count/2)/cols),col=j%cols,row=Math.floor(j/cols),depth=.09+.87*(row+.15+.7*rnd(i+88))/rows;const u=(col+.15+.7*rnd(i+17))/cols;const x=side?570+320*u:10+320*u;return {x,y:depth*280,scale:.46+depth*.49+rnd(i+8)*.34,kind:kinds[(Math.floor(col/2)+Math.floor(row/2)*2+Math.floor(rnd(i+41)*3))%kinds.length],tilt:(rnd(i+44)-.5)*26}})}
