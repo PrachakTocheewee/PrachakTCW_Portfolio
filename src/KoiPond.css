@@ -106,3 +106,10 @@ html.pond-camera-open #root>.garden-trail::before{content:"";position:fixed;inse
 @keyframes lanternHalo{0%,100%{opacity:.10}17%{opacity:.075}32%{opacity:.16}48%{opacity:.10}64%{opacity:.14}83%{opacity:.09}}
 .koi-still :is(.cascade-stream,.cascade-foam,.cascade-spray,.cascade-impact-ring,.stone-lantern-lit,.lantern-halo),.pond-saver :is(.cascade-stream,.cascade-foam,.cascade-spray,.cascade-impact-ring,.stone-lantern-lit,.lantern-halo){animation-play-state:paused!important}
 @media(prefers-reduced-motion:reduce){.cascade-stream,.cascade-foam,.cascade-spray,.cascade-impact-ring,.stone-lantern-lit,.lantern-halo{animation:none!important}}
+
+/* Three travelling sheets, rather than individually flickering white dashes. */
+.cascade-flow-sheet{animation:cascadeSheetTravel var(--flow-time,.6s) var(--flow-delay,0s) linear infinite;pointer-events:none}
+.cascade-flow-sheet .cascade-stream{animation:none;stroke-dasharray:none}
+@keyframes cascadeSheetTravel{from{transform:translateY(calc(-1 * var(--flow-travel)))}to{transform:translateY(0)}}
+.koi-still .cascade-flow-sheet{animation-play-state:paused!important}
+@media(prefers-reduced-motion:reduce){.cascade-flow-sheet{animation:none!important}}

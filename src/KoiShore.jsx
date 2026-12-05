@@ -31,8 +31,14 @@ function Lantern({x,y,night}){return <g transform={'translate('+x+' '+y+')'}><el
  <defs><clipPath id={id}><path d={shape}/></clipPath><linearGradient id={id+'-sheet'} x1="0" y1="0" x2="0" y2="1"><stop stopColor="#dff9ed" stopOpacity=".86"/><stop offset=".13" stopColor="#92ccce" stopOpacity=".73"/><stop offset=".48" stopColor="#4c959c" stopOpacity=".68"/><stop offset=".82" stopColor="#b6e9e4" stopOpacity=".81"/><stop offset="1" stopColor="#f4fff9" stopOpacity=".93"/></linearGradient></defs>
  <path d={shape} fill={'url(#'+id+'-sheet)'}/>
  <g clipPath={'url(#'+id+')'} fill="none" strokeLinecap="round">
- {range(compact?9:23).map(j=>{const x=left+2+j*(right-left-4)/(compact?8:22), bend=(rnd(j+i*17)-.5)*5;const d='M'+x+' '+(top-4)+'C'+(x+bend)+' '+(top+h*.27)+' '+(x-bend)+' '+(top+h*.66)+' '+(x+bend*.8)+' '+(top+h+8);return <g key={j}><path d={d} stroke={j%4===0?'#377e88':'#d5f5f0'} strokeWidth={.6+rnd(j+i*3)*1.9} opacity={.17+rnd(j+33)*.22}/><path className="cascade-stream" d={d} stroke={j%4===0?'#75bec3':'#f6fffc'} strokeWidth={.65+rnd(j+8)*1.4} strokeDasharray={(3+rnd(j+9)*10)+' '+(5+rnd(j+23)*11)} style={{'--flow-time':(.63+i*.12+rnd(j+5)*.38)+'s','--flow-delay':(-rnd(j+31)*1.8)+'s'}} opacity={.32+rnd(j+51)*.42}/></g>})}
- {range(compact?0:7).map(j=><path key={j} className="cascade-stream" d={'M'+(left+8+j*(right-left-16)/6)+' '+(top-6)+'q-2 '+(h*.55)+' 3 '+(h+14)} stroke="#f2fffa" strokeWidth="3.5" strokeDasharray="5 26" opacity=".21" style={{'--flow-time':(1.1+i*.1)+'s','--flow-delay':-j*.23+'s'}}/>)}
+ {range(compact?9:15).map(j=>{const x=left+2+j*(right-left-4)/(compact?8:14),bend=(rnd(j+i*17)-.5)*7;return <path key={j} d={'M'+x+' '+(top-4)+'C'+(x+bend)+' '+(top+h*.27)+' '+(x-bend)+' '+(top+h*.66)+' '+(x+bend*.8)+' '+(top+h+8)} stroke={j%4===0?'#397f86':'#d5f5f0'} strokeWidth={1+rnd(j+i*3)*2} opacity={.12+rnd(j+33)*.12}/>})}
+ <g className="cascade-flow-sheet" data-flow-tier={i+1} style={{'--flow-travel':(h/2)+'px','--flow-time':(.48+i*.1)+'s','--flow-delay':(-i*.17)+'s'}}>
+ {[-1,0,1,2].map(tile=><g key={tile} transform={'translate(0 '+(top+tile*h/2)+')'}>
+ {range(compact?9:15).map(j=>{const x=left+3+j*(right-left-6)/(compact?8:14),dy=rnd(j+i*37)*h*.28,len=h*(.17+rnd(j+13)*.2),bend=(rnd(j+35)-.5)*5;return <path key={j} className="cascade-stream" d={'M'+x+' '+dy+'q'+bend+' '+(len*.5)+' '+(bend*.4)+' '+len} stroke={j%5===0?'#347f89':j%3===0?'#c1eeeb':'#f5fff9'} strokeWidth={1.1+rnd(j+19)*2.2} opacity={.45+rnd(j+51)*.39}/>})}
+ <path d={'M'+(left+4)+' '+(h*.16)+'Q'+(left*.55)+' '+(h*.04)+' 0 '+(h*.23)+'T'+(right-4)+' '+(h*.16)} stroke="#e4fffa" strokeWidth={1.4+i*.25} opacity=".52"/>
+ <path d={'M'+(left+5)+' '+(h*.30)+'Q0 '+(h*.43)+' '+(right-5)+' '+(h*.30)} stroke="#46969e" strokeWidth="2" opacity=".3"/>
+ </g>)}
+ </g>
  </g>
  <path d={'M'+left+' '+top+'Q0 '+(top-5)+' '+right+' '+top} stroke="#eafff5" strokeWidth="2.1" opacity=".77" fill="none"/>
  <path d={'M'+(left-5)+' '+(top+h)+'Q0 '+(top+h+7)+' '+(right+5)+' '+(top+h)} stroke="#e8fff6" strokeWidth="2.7" opacity=".72" fill="none"/>
