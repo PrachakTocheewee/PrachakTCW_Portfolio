@@ -78,3 +78,7 @@ html.pond-camera-open{overflow:hidden}
 .dragon-choice{max-width:100%;min-width:0;font:inherit;color:inherit;background:var(--card-bg,#f4f7ef);border:1px solid currentColor;border-radius:8px;padding:4px 7px}.dark .dragon-choice{background:#243942;color:#e8f1ef}
 /* Dragon Gate uses SVG transform attributes and a bounded frame loop. */
 .dragon-gate{pointer-events:none}
+
+/* Camera fits safe-area insets after rotation; decorative water layers must not intercept koi taps. */
+#root .elegant-koi.pond-zoom{box-sizing:border-box;max-height:none}
+.elegant-koi :is(.pond-surface-light,.pond-sky-reflection,.pond-waterfall,.pond-rain-ring,.pond-floating-leaf,.pond-bubble,.koi-ripple,.pond-caustics,.koi-light-trail,.sakura-petal-arrival){pointer-events:none}
