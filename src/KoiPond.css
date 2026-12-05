@@ -74,7 +74,7 @@ html.pond-camera-open{overflow:hidden}
 
 .pond-camera-placeholder{flex:none;width:var(--garden-frame-width,90%);max-width:var(--garden-frame-max,none);margin-inline:auto;pointer-events:none}html.pond-camera-open{overscroll-behavior:none}#root .elegant-koi.pond-zoom{overscroll-behavior:contain;justify-content:flex-start;padding:clamp(8px,1.4vw,20px);max-height:calc(100dvh - 24px)}#root .elegant-koi.pond-zoom>svg{flex:1 1 auto;min-height:100px;max-height:none;height:auto;width:100%;touch-action:manipulation}#root .elegant-koi.pond-zoom .koi-heading,#root .elegant-koi.pond-zoom figcaption{flex:none}@media(max-height:500px){#root .elegant-koi.pond-zoom .koi-heading{gap:4px}#root .elegant-koi.pond-zoom>svg{min-height:80px}}
 
-.pond-dragon-active[data-dragon-fish="0"] [data-koi-index="0"],.pond-dragon-active[data-dragon-fish="1"] [data-koi-index="1"],.pond-dragon-active[data-dragon-fish="2"] [data-koi-index="2"],.pond-dragon-active[data-dragon-fish="3"] [data-koi-index="3"],.pond-dragon-active[data-dragon-fish="4"] [data-koi-index="4"],.pond-dragon-active[data-dragon-fish="5"] [data-koi-index="5"]{opacity:0}
+.pond-dragon-active[data-dragon-fish="0"] [data-koi-index="0"],.pond-dragon-active[data-dragon-fish="1"] [data-koi-index="1"],.pond-dragon-active[data-dragon-fish="2"] [data-koi-index="2"],.pond-dragon-active[data-dragon-fish="3"] [data-koi-index="3"],.pond-dragon-active[data-dragon-fish="4"] [data-koi-index="4"],.pond-dragon-active[data-dragon-fish="5"] [data-koi-index="5"]{opacity:0;pointer-events:none}
 .dragon-choice{max-width:100%;min-width:0;font:inherit;color:inherit;background:var(--card-bg,#f4f7ef);border:1px solid currentColor;border-radius:8px;padding:4px 7px}.dark .dragon-choice{background:#243942;color:#e8f1ef}
 /* Dragon Gate uses SVG transform attributes and a bounded frame loop. */
 .dragon-gate{pointer-events:none}
@@ -82,3 +82,5 @@ html.pond-camera-open{overflow:hidden}
 /* Camera fits safe-area insets after rotation; decorative water layers must not intercept koi taps. */
 #root .elegant-koi.pond-zoom{box-sizing:border-box;max-height:none}
 .elegant-koi :is(.pond-surface-light,.pond-sky-reflection,.pond-waterfall,.pond-rain-ring,.pond-floating-leaf,.pond-bubble,.koi-ripple,.pond-caustics,.koi-light-trail,.sakura-petal-arrival){pointer-events:none}
+
+.elegant-koi .pond-sky-reflection,.elegant-koi .pond-surface-light,.elegant-koi .pond-waterfall{pointer-events:none}
