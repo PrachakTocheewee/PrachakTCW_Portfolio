@@ -7,6 +7,10 @@ test("full turn invariant",()=>assert.ok((()=>{let a=projectHorizontal(12,35,{ya
 test("behind camera clipped",()=>assert.ok((()=>projectHorizontal(180,0,{yaw:0,pitch:0},800,400)===null)()));
 test("east and west placement",()=>assert.ok((()=>{let e=projectHorizontal(15,0,{yaw:0},800,400),w=projectHorizontal(345,0,{yaw:0},800,400);return e.x>400&&w.x<400})()));
 test("pitch elevates center",()=>assert.ok((()=>{let a=projectHorizontal(0,30,{yaw:0,pitch:0},800,400),b=projectHorizontal(0,30,{yaw:0,pitch:30},800,400);return a.y<b.y&&near(b.y,200)})()));
-test("clamp pitch and fov",()=>assert.ok((()=>{let c=normalizeCamera(-10,120,500);return c.yaw===350&&c.pitch===85&&c.fov===110})()));
-test("drag preserves camera constraints",()=>assert.ok((()=>{let c=dragCamera({yaw:2,pitch:80,fov:60},100,200,400);return c.yaw===347&&c.pitch===85})()));
+test("clamp pitch and fov",()=>assert.ok((()=>{let c=normalizeCamera(-10,120,500);return c.yaw===350&&c.pitch===90&&c.fov===110})()));
+test("drag preserves camera constraints",()=>assert.ok((()=>{let c=dragCamera({yaw:2,pitch:80,fov:60},100,200,400);return c.yaw===347&&c.pitch===90})()));
 test("invalid dimensions",()=>assert.ok((()=>projectHorizontal(0,0,{},0,400)===null)()));
+
+test("zenith centers at every yaw",()=>{for(const yaw of [0,90,180,270,359]){const p=projectHorizontal(123,90,{yaw,pitch:90},800,400);assert.ok(p.inView&&near(p.x,400)&&near(p.y,200));}});
+test("nadir clamps safely and centers",()=>{const c=normalizeCamera(12,-120,75);assert.equal(c.pitch,-90);const p=projectHorizontal(0,-90,c,800,400);assert.ok(p.inView&&near(p.x,400)&&near(p.y,200));});
+test("drag a full turn returns fixed sky coordinates",()=>{const c=normalizeCamera(12,15,60),next=dragCamera(c,2400,0,400);assert.deepEqual(next,c);const a=projectHorizontal(15,35,c,800,400),b=projectHorizontal(15,35,next,800,400);assert.deepEqual(a,b);});
