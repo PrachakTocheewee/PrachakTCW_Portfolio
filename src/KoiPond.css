@@ -118,3 +118,6 @@ html.pond-camera-open #root>.garden-trail::before{content:"";position:fixed;inse
 
 /* Clear-water review: pale water, restrained surface details and independently moving vertical streams. */
 .pond-surface-shimmer{animation-duration:8s}.pond-bank-reflections{opacity:.75}.cascade-flow-sheet{will-change:auto}.cascade-flow-sheet .cascade-stream{stroke-linecap:round}
+
+/* Keep optional shore/surface animation from competing with the Dragon Gate scene on constrained mobile browsers. */
+@media(max-width:932px){.pond-dragon-active :is(.shore-sway,.real-lily-pad,.cascade-flow-sheet,.cascade-foam,.cascade-spray,.cascade-impact-ring,.pond-surface-shimmer,.pond-bank-reflections,.pond-bubble,.pond-floating-leaf,.pond-rain-ring,.lantern-halo,.stone-lantern-lit){animation-play-state:paused!important}.pond-dragon-active .dragon-gate{pointer-events:none}}
