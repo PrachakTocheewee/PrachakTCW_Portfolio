@@ -56,3 +56,9 @@
 #root>.footer-landscape>.discovery-meadow{background:transparent;isolation:isolate}
 #root .discovery-meadow .discovery-landscape{mask-image:linear-gradient(to right,transparent,#000 8%,#000 92%,transparent);opacity:.85}
 #root>.garden-trail>.elegant-koi:not(.pond-zoom){background:radial-gradient(ellipse at 50% 95%,color-mix(in srgb,var(--garden-ground) 55%,transparent),transparent 74%)}
+
+/* Pond-to-meadow: identical frame widths, flush edges and continuous ground. */
+#root>.garden-trail:has(.elegant-koi:not(.pond-zoom))+.footer-landscape{margin-top:0;padding-top:0}
+#root>.footer-landscape>.discovery-meadow{max-width:var(--garden-frame-max,none);width:var(--garden-frame-width,90%);margin:0 auto;overflow:hidden}
+#root .discovery-meadow .discovery-landscape{mask-image:none;opacity:1}
+#root>.garden-trail>.elegant-koi:not(.pond-zoom)>svg{display:block;flex:none;margin-bottom:0}
