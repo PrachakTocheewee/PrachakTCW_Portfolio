@@ -60,3 +60,9 @@ html:has(.pond-zoom){overflow:hidden}
 #root>.garden-trail>.elegant-koi:not(.pond-zoom) .koi-heading,#root>.garden-trail>.elegant-koi:not(.pond-zoom) figcaption{width:100%;box-sizing:border-box}
 [data-focus=on] #root>.footer-landscape>.footer{width:calc(100% - 36px);max-width:1320px}
 #root>.footer-landscape{margin-top:0}
+
+/* Flow follows the falling water paths, independently of surface shimmer. */
+.cascade-flow-streak{animation:cascadeFlow var(--flow-duration,1s) var(--flow-delay,0s) linear infinite}
+@keyframes cascadeFlow{from{stroke-dashoffset:0}to{stroke-dashoffset:-32}}
+.koi-still .cascade-flow-streak,.pond-saver .cascade-flow-streak{animation-play-state:paused!important}
+@media(prefers-reduced-motion:reduce){.cascade-flow-streak{animation:none!important}}
