@@ -41,6 +41,7 @@ try{
  await context.addInitScript(()=>{localStorage.setItem('portfolio-experience-v2','focus');localStorage.setItem('garden-motion','on');localStorage.setItem('garden-performance-v1','balanced')});
  await page.goto(base,{waitUntil:'domcontentloaded'});
  await page.getByRole('button',{name:'Enter Garden Experience',exact:true}).click();
+ await check(key+' bridge and waterfall geometry',async()=>{const bridge=page.locator('#koi-garden .garden-wood-bridge');assert.equal(await bridge.locator('[data-bridge-post]').count(),8);assert.equal(await page.locator('#koi-garden [data-waterfall-tiers="3"] .cascade-flow-streak').count(),51);const flow=page.locator('#koi-garden .cascade-flow-streak').first();assert.equal(await flow.evaluate(e=>getComputedStyle(e).animationName),'cascadeFlow');});
  const pond=page.locator('#koi-garden'),fish=pond.locator('.koi-swimmer');
  const positions=()=>fish.evaluateAll(nodes=>nodes.map(n=>n.getAttribute('transform')));
  const showPond=async()=>{await pond.scrollIntoViewIfNeeded();await page.waitForFunction(()=>{const el=document.querySelector('#koi-garden');if(!el)return false;return !el.classList.contains('koi-still')})};
