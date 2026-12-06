@@ -6,3 +6,5 @@
 #root>.living-settings>.living-trigger{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 13px;font-weight:650;border-color:var(--accent);color:var(--text);background:var(--surface);box-shadow:0 4px 18px #0003;white-space:nowrap}
 #root>.living-settings .living-panel{bottom:54px;width:min(360px,calc(100vw - 24px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)));max-height:calc(100dvh - 110px - env(safe-area-inset-bottom,0px) - env(safe-area-inset-top,0px));overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .living-season{display:flex;align-items:center;gap:8px;margin-top:10px}.living-quick-actions{margin-top:10px}.living-quick-actions button{min-height:44px}.experience-shortcut{min-height:44px;color:var(--accent)}
+
+.garden-direct-actions{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 14px}.garden-direct-actions .focus-link{min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--text)}.garden-direct-actions button:focus-visible,.living-quick-actions button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
