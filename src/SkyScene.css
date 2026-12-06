@@ -96,3 +96,6 @@ body{font-size:clamp(15px,1.05vw,17px);line-height:1.7}.hero h1{font-size:clamp(
 [data-theme=dark] #root .sky-scene .night-sky .twinkling::before{background:#fff6df;clip-path:polygon(50% 0,62% 34%,98% 36%,70% 59%,79% 94%,50% 73%,21% 94%,30% 59%,2% 36%,38% 34%)}
 [data-theme=dark] #root .sky-scene .night-sky .twinkling:nth-of-type(3n)::before{background:#e1edff}
 @keyframes fivePointTwinkle{0%{opacity:.42;transform:scale(.8)}48%{opacity:1;transform:scale(1.18)}100%{opacity:.68;transform:scale(.94)}}
+
+/* Keep decorative stars behind the opaque lunar disc, not across its face. */
+[data-theme=dark] #root .sky-scene .night-sky .moon{z-index:4;pointer-events:none}
