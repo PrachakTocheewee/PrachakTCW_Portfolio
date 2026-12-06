@@ -63,3 +63,11 @@
 
 /* Keep the celestial discs below the navigation, including manual positions. */
 #root .sky-scene .sun{top:max(var(--sky-nav-clearance,108px),var(--solar-y,9%))!important}#root .sky-scene .moon,#root .moon-wish-trigger{top:max(var(--sky-nav-clearance,108px),var(--moon-display-y,10%))!important}
+
+/* Hero cards occupy separate rows so the research highlight never hides the name. */
+#root main .hero .portrait-wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;width:100%;max-width:460px;padding:0;box-sizing:border-box;align-self:center}
+#root main .hero .portrait-wrap>.portrait,#root main .hero .portrait-wrap>.mini{min-width:0;width:100%;box-sizing:border-box}
+#root main .hero .portrait-wrap>.mini{position:static;inset:auto;transform:none;margin:0;padding:clamp(12px,2vw,18px);gap:4px;border-radius:16px;text-align:left;overflow-wrap:anywhere;box-shadow:0 8px 24px #0002}
+#root main .hero .portrait-wrap>.portrait>div{overflow-wrap:anywhere}
+#root main .hero .portrait-wrap>.mini small{white-space:normal;line-height:1.5}
+@media(max-width:650px){#root main .hero .portrait-wrap{max-width:340px;gap:10px}}
