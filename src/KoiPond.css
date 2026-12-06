@@ -66,3 +66,11 @@ html:has(.pond-zoom){overflow:hidden}
 @keyframes cascadeFlow{from{stroke-dashoffset:0}to{stroke-dashoffset:-32}}
 .koi-still .cascade-flow-streak,.pond-saver .cascade-flow-streak{animation-play-state:paused!important}
 @media(prefers-reduced-motion:reduce){.cascade-flow-streak{animation:none!important}}
+
+/* Water surface remains above fish, and warm lanterns flicker independently. */
+.pond-refraction path{animation:pondRefraction 5.8s var(--refraction-delay,0s) ease-in-out infinite alternate}
+@keyframes pondRefraction{from{transform:translate(-3px,0)}to{transform:translate(5px,2px)}}
+.lantern-halo{animation:lanternGlow 3.7s var(--lantern-delay,0s) ease-in-out infinite}
+@keyframes lanternGlow{0%,100%{opacity:.8}27%{opacity:.95}43%{opacity:.72}69%{opacity:1}81%{opacity:.86}}
+.koi-still .pond-refraction path,.pond-saver .pond-refraction path,.koi-still .lantern-halo,.pond-saver .lantern-halo{animation-play-state:paused!important}
+@media(prefers-reduced-motion:reduce){.pond-refraction path,.lantern-halo{animation:none!important}}
