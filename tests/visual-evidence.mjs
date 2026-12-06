@@ -20,7 +20,7 @@ try{
  await ctx.close();
  }
  const p=await browser.newPage({viewport:{width:1440,height:900}});const statuses=[];
- for(const [name,url] of [['find-your-hat','https://r35cpz.csb.app/'],['jammming','https://jammming-prachak-2026.surge.sh/'],['infinity-health','https://infinity-health.vercel.app/']]){
+ for(const [name,url] of [['find-your-hat','https://r35cpz.csb.app/'],['jammming','https://spotify-jammming-olive.vercel.app/'],['infinity-health','https://infinity-health.vercel.app/']]){
  try{const response=await p.goto(url,{waitUntil:'domcontentloaded',timeout:20000});await p.waitForTimeout(1400);statuses.push({name,url,finalUrl:p.url(),status:response?.status(),title:await p.title()});if(response?.ok())await p.screenshot({path:out+'/'+name+'-live.png'});}catch(e){statuses.push({name,url,error:String(e)})}
  }
  await writeFile(out+'/external-status.json',JSON.stringify(statuses,null,2));console.log(JSON.stringify(statuses,null,2));
