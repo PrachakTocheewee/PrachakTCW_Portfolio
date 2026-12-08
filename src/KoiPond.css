@@ -124,3 +124,13 @@ html.pond-camera-open #root>.garden-trail::before{content:"";position:fixed;inse
 
 /* The waterfall uses the existing visible pond frame loop and SVG user-space coordinates, not CSS transform animation. */
 #root .elegant-koi .cascade-flow-sheet{animation:none!important;pointer-events:none}
+
+/* Keep visible water flowing independently of the koi simulation cadence. A complete tiled sheet moves exactly one tier height per loop. */
+.elegant-koi .cascade-flow-sheet{animation:cascadeContinuous var(--cascade-period,1s) linear infinite;will-change:transform;transform-box:view-box}
+@keyframes cascadeContinuous{from{transform:translateY(0)}to{transform:translateY(var(--cascade-travel,32px))}}
+.elegant-koi .cascade-flow-sheet[data-flow-tier="1"]{--cascade-travel:28px;--cascade-period:1.18s}
+.elegant-koi .cascade-flow-sheet[data-flow-tier="2"]{--cascade-travel:32px;--cascade-period:1.02s}
+.elegant-koi .cascade-flow-sheet[data-flow-tier="3"]{--cascade-travel:43px;--cascade-period:.86s}
+.elegant-koi.koi-still .cascade-flow-sheet{animation-play-state:paused!important}
+.elegant-koi.pond-saver:not(.koi-still) .cascade-flow-sheet{animation-timing-function:steps(20,end)}
+@media(prefers-reduced-motion:reduce){.elegant-koi .cascade-flow-sheet{animation:none!important}}
