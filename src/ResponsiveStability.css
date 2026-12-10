@@ -63,3 +63,8 @@
 
 /* Keep the celestial discs below the navigation, including manual positions. */
 #root .sky-scene .sun{top:max(var(--sky-nav-clearance,108px),var(--solar-y,9%))!important}#root .sky-scene .moon,#root .moon-wish-trigger{top:max(var(--sky-nav-clearance,108px),var(--moon-display-y,10%))!important}
+
+/* Back to top occupies an actual navigation slot, not an overlay on content. */
+#root>.header .header-top-arrow{width:36px;height:36px;min-width:36px;flex:0 0 36px;color:var(--accent);margin:0;transform:none}
+#root>.header .header-top-arrow svg{width:20px;height:20px}
+@media(max-width:600px){#root>.header .navbar:has(.header-top-arrow){flex-wrap:wrap}#root>.header .navbar:has(.header-top-arrow) .nav-actions{flex-wrap:wrap;justify-content:flex-end;min-width:0}#root>.header .header-top-arrow{width:32px;height:40px;min-width:32px;flex-basis:32px}}
