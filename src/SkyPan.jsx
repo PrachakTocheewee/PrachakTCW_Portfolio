@@ -1,14 +1,15 @@
 import React,{useEffect,useLayoutEffect,useRef,useState} from 'react';
 import './SkyPan.css';
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
-const wrap=n=>((n+180)%360+360)%360-180;
+const wrap=n=>((n%360)+360)%360;
+const angleValue=n=>n===360?360:wrap(n);
 const initial=()=>({roll:0,tilt:0});
 const emptyTarget=e=>e instanceof Element&&e.matches('html,body,#root,main,.wrap,.hero-bg,.hero,.section,.footer-landscape,.garden-canvas,.garden-canvas canvas')&&!e.closest('button,a,input,select,textarea,summary,dialog,[role=dialog],.panel,.living-settings,.world-journal,.sky-pan');
-const orbitFromDrag=(start,dx,dy)=>({roll:wrap(start.roll+dx*360/Math.max(320,innerWidth)),tilt:clamp(start.tilt+dy*.2,-45,45)});
+const orbitFromDrag=(start,dx,dy,width=innerWidth)=>({roll:wrap(start.roll+dx*360/Math.max(120,width)),tilt:clamp(start.tilt+dy*.2,-45,45)});
 export function SkyPan({paused,focus,theme,explore}){
  const [pos,P]=useState(initial),[available,A]=useState(true),drag=useRef(null),latest=useRef(pos),raf=useRef(0);
  const enabled=explore&&!focus,body=theme==='dark'?'Moon':'Sun';
- const update=(roll,tilt)=>{const n={roll:wrap(roll),tilt:clamp(tilt,-45,45)};latest.current=n;P(n)};
+ const update=(roll,tilt)=>{const n={roll:angleValue(roll),tilt:clamp(tilt,-45,45)};latest.current=n;P(n)};
  useLayoutEffect(()=>{
   if(!enabled)return;
   const root=document.documentElement;
@@ -55,15 +56,15 @@ export function SkyPan({paused,focus,theme,explore}){
  const canMove=enabled&&available;
  return <section className="sky-pan" aria-label="Celestial orbit controls">
  <div className="sky-pan-head"><strong>Celestial Orbit · {body}</strong><button type="button" onClick={()=>update(0,0)}>Reset view</button></div>
- <div className={'sky-pan-pad '+theme} role="slider" tabIndex={canMove?0:-1} aria-disabled={!canMove} aria-label={'Orbit around the '+body} aria-valuemin={-180} aria-valuemax={180} aria-valuenow={Math.round(pos.roll)} aria-valuetext={Math.round(pos.roll)+' degrees; tilt '+Math.round(pos.tilt)+' degrees'}
- onKeyDown={e=>{if(!canMove)return;if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(e.key)){e.preventDefault();if(e.key==='Home')update(0,0);else update(e.key==='End'?179:pos.roll+(e.key==='ArrowLeft'?-10:e.key==='ArrowRight'?10:0),pos.tilt+(e.key==='ArrowUp'?-5:e.key==='ArrowDown'?5:0))}}}
+ <div className={'sky-pan-pad '+theme} role="slider" tabIndex={canMove?0:-1} aria-disabled={!canMove} aria-label={'Orbit around the '+body} aria-valuemin={0} aria-valuemax={360} aria-valuenow={Math.round(pos.roll)} aria-valuetext={Math.round(pos.roll)+' degrees; tilt '+Math.round(pos.tilt)+' degrees'}
+ onKeyDown={e=>{if(!canMove)return;if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(e.key)){e.preventDefault();if(e.key==='Home')update(0,0);else update(e.key==='End'?360:pos.roll+(e.key==='ArrowLeft'?-10:e.key==='ArrowRight'?10:0),pos.tilt+(e.key==='ArrowUp'?-5:e.key==='ArrowDown'?5:0))}}}
  onPointerDown={e=>{if(!canMove||e.button!==0)return;drag.current={id:e.pointerId,x:e.clientX,y:e.clientY,start:latest.current,pad:true};e.currentTarget.setPointerCapture(e.pointerId)}}
- onPointerMove={e=>{const d=drag.current;if(d?.pad&&d.id===e.pointerId){const n=orbitFromDrag(d.start,e.clientX-d.x,e.clientY-d.y);update(n.roll,n.tilt)}}}
- onPointerUp={()=>drag.current=null} onPointerCancel={()=>drag.current=null} onLostPointerCapture={()=>drag.current=null}><span className="orbit-hint"><strong>Drag to orbit the {body}</strong><span>360° rotation · perspective tilt</span></span></div>
- <label>Orbit angle · {Math.round(pos.roll)}° <input disabled={!canMove} aria-label="Orbit angle" type="range" min="-180" max="180" value={pos.roll} onChange={e=>update(+e.target.value,pos.tilt)}/></label>
+ onPointerMove={e=>{const d=drag.current;if(d?.pad&&d.id===e.pointerId){const n=orbitFromDrag(d.start,e.clientX-d.x,e.clientY-d.y,e.currentTarget.clientWidth);update(n.roll,n.tilt)}}}
+ onPointerUp={()=>drag.current=null} onPointerCancel={()=>drag.current=null} onLostPointerCapture={()=>drag.current=null}><span className="orbit-hint"><strong>Drag to orbit the {body}</strong><span>0–360° · unlimited continuous rotation</span></span></div>
+ <label>Orbit angle · {Math.round(pos.roll)}° <input disabled={!canMove} aria-label="Orbit angle" type="range" min="0" max="360" value={pos.roll} onChange={e=>update(+e.target.value,pos.tilt)}/></label>
  <label>Tilt · {Math.round(pos.tilt)}° <input disabled={!canMove} aria-label="Orbit tilt" type="range" min="-45" max="45" value={pos.tilt} onChange={e=>update(pos.roll,+e.target.value)}/></label>
  <button type="button" onClick={()=>window.dispatchEvent(new Event(theme==='dark'?'portfolio-open-sky':'portfolio-open-sun'))}>{theme==='dark'?'Open star map · names & lines':'Open Sun & Nature Explorer'}</button>
  {explore&&<button type="button" onClick={()=>window.dispatchEvent(new Event('portfolio-open-panorama'))}>Open 360° panoramic sky</button>}
- <small>{!enabled?'Enter Explore Mode to orbit the sky.':!available?'The celestial body is hidden by the current sky or weather. Adjust the garden clock or season to explore.':'The '+body+' is the fixed pivot. Drag the empty background, use the pad or arrow keys. Click the '+body+' to reset the view. Vertical page scrolling remains available on touch.'} This is an artistic perspective view; the astronomical explorer retains its real coordinates.</small>
+ <small>{!enabled?'Enter Explore Mode to orbit the sky.':!available?'The celestial body is hidden by the current sky or weather. Adjust the garden clock or season to explore.':'The '+body+' is the fixed pivot. Drag repeatedly for unlimited turns, use the pad or arrow keys. Click the '+body+' to reset the view. Vertical page scrolling remains available on touch.'} This is an artistic perspective view; the astronomical explorer retains its real coordinates.</small>
  </section>
 }
