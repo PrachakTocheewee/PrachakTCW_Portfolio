@@ -59,6 +59,7 @@ try {
       await page.waitForFunction(v=>parseFloat(document.documentElement.style.getPropertyValue('--sky-orbit-roll'))===v,angle);
       const pixels=await canvas.evaluate(el=>{const c=el.getContext('2d'),w=el.width,h=el.height,arr=c.getImageData(0,0,w,h).data;let n=0;for(let i=3;i<arr.length;i+=4)if(arr[i]>15)n++;return n});
       assert(pixels>40,'Empty celestial field at '+theme+' '+angle);
+      if(theme==='dark')assert(Number(await canvas.getAttribute('data-five-point-count'))>=3,'Five-point stars must remain visible at '+angle);
     }
     await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
     const reset=page.locator(theme==='dark'?'.moon-wish-trigger':'.sun-orbit-reset');
