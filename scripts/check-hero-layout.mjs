@@ -8,20 +8,23 @@ const server = await preview({preview:{host:'127.0.0.1',port:4179,strictPort:tru
 let browser;
 try {
   browser = await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH || await serverless.executablePath(),args:serverless.args});
+  const context=await browser.newContext({reducedMotion:'reduce'});
+  const page=await context.newPage();
+  await page.addInitScript(()=>{
+    const params=new URLSearchParams(location.search);
+    if(params.has('qaMode')){
+      localStorage.setItem('portfolio-experience-v2',params.get('qaMode'));
+      localStorage.setItem('portfolio-theme-choice-v2',params.get('qaTheme'));
+      localStorage.setItem('garden-motion','off');
+    }
+  });
+  await page.route('**/*',route=>new URL(route.request().url()).origin==='http://127.0.0.1:4179'?route.continue():route.abort());
   let passed=0;
   for (const [width,height] of sizes) {
     for (const mode of ['focus','normal','explore']) {
       for (const theme of ['light','dark']) {
-        const context=await browser.newContext({viewport:{width,height},reducedMotion:'reduce'});
-        try {
-          const page=await context.newPage();
-          await page.addInitScript(({mode,theme})=>{
-            localStorage.setItem('portfolio-experience-v2',mode);
-            localStorage.setItem('portfolio-theme-choice-v2',theme);
-            localStorage.setItem('garden-motion','off');
-          },{mode,theme});
-          await page.route('**/*',route=>new URL(route.request().url()).origin==='http://127.0.0.1:4179'?route.continue():route.abort());
-          await page.goto('http://127.0.0.1:4179/',{waitUntil:'domcontentloaded'});
+          await page.setViewportSize({width,height});
+          await page.goto('http://127.0.0.1:4179/?qaMode='+mode+'&qaTheme='+theme+'&qaWidth='+width,{waitUntil:'domcontentloaded'});
           await page.locator('.hero .portrait-wrap > .mini').waitFor({state:'visible',timeout:15000});
           await page.evaluate(async()=>{await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))});
           const geometry=()=>page.evaluate(()=>{
@@ -41,10 +44,10 @@ try {
           }
           passed++;
           console.log('PASS hero cards',width,height,mode,theme);
-        } finally {await context.close();}
       }
     }
   }
+  await context.close();
   assert.equal(passed,66);
   console.log('HERO_LAYOUT_GATE_PASS 66/66 viewport/mode/theme combinations; 132 geometry checks');
 } finally {
