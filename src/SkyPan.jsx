@@ -15,9 +15,9 @@ export function SkyPan({paused,focus,theme,explore}){
   root.dataset.skyOrbit='enabled';
   const measure=()=>{
    const anchor=document.querySelector(theme==='dark'?'.sky-scene .night-sky .moon':'.sky-scene .day-sky .sun');
-   A(!!anchor);
-   if(!anchor){root.style.setProperty('--sky-orbit-x','50%');root.style.setProperty('--sky-orbit-y','30%');return}
-   const rect=anchor.getBoundingClientRect();
+   const rect=anchor?.getBoundingClientRect();
+   const visible=!!rect&&rect.width>0&&rect.height>0; A(visible);
+   if(!visible){root.style.setProperty('--sky-orbit-x','50%');root.style.setProperty('--sky-orbit-y','30%');return}
    root.style.setProperty('--sky-orbit-x',rect.left+rect.width/2+'px');
    root.style.setProperty('--sky-orbit-y',rect.top+rect.height/2+'px');
   };
@@ -29,17 +29,21 @@ export function SkyPan({paused,focus,theme,explore}){
   const root=document.documentElement;
   if(enabled&&available){root.style.setProperty('--sky-orbit-roll',pos.roll+'deg');root.style.setProperty('--sky-orbit-tilt',pos.tilt+'deg')}
   else{root.style.removeProperty('--sky-orbit-roll');root.style.removeProperty('--sky-orbit-tilt')}
+  window.dispatchEvent(new Event('portfolio-orbit-change'));
   return()=>{root.style.removeProperty('--sky-orbit-roll');root.style.removeProperty('--sky-orbit-tilt')};
  },[enabled,available,pos]);
  useEffect(()=>{
   if(!enabled){update(0,0);return}
   const root=document.documentElement;root.dataset.skyPan='enabled';
-  const down=e=>{if(!available||!e.isPrimary||e.button!==0||!emptyTarget(e.target))return;drag.current={id:e.pointerId,x:e.clientX,y:e.clientY,start:latest.current,moved:false}};
+  const down=e=>{if(!available||!e.isPrimary||e.button!==0||!emptyTarget(e.target))return;if(e.pointerType==='mouse')e.preventDefault();drag.current={id:e.pointerId,x:e.clientX,y:e.clientY,start:latest.current,moved:false}};
   const move=e=>{const d=drag.current;if(!d||d.pad||d.id!==e.pointerId)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;if(!d.moved&&Math.hypot(dx,dy)<7)return;if(e.pointerType==='touch'&&!d.moved&&Math.abs(dy)>Math.abs(dx)){drag.current=null;return}d.moved=true;root.dataset.skyDragging='true';if(e.cancelable)e.preventDefault();cancelAnimationFrame(raf.current);raf.current=requestAnimationFrame(()=>{const n=orbitFromDrag(d.start,dx,dy);update(n.roll,n.tilt)})};
-  const up=e=>{if(drag.current?.id!==e.pointerId)return;drag.current=null;delete root.dataset.skyDragging};
+  const up=e=>{if(drag.current?.id!==e.pointerId)return;const d=drag.current;drag.current=null;delete root.dataset.skyDragging;
+   if(!d.moved&&e.type==='pointerup'){const anchor=document.querySelector(theme==='dark'?'.sky-scene .moon':'.sky-scene .sun'),r=anchor?.getBoundingClientRect();if(r&&r.width>0&&Math.hypot((e.clientX-r.left-r.width/2)/(r.width/2),(e.clientY-r.top-r.height/2)/(r.height/2))<=1){cancelAnimationFrame(raf.current);update(0,0)}}};
+  const reset=()=>{cancelAnimationFrame(raf.current);drag.current=null;delete root.dataset.skyDragging;update(0,0)};
+  window.addEventListener('portfolio-orbit-reset',reset);
   window.addEventListener('pointerdown',down);window.addEventListener('pointermove',move,{passive:false});window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);
-  return()=>{window.removeEventListener('pointerdown',down);window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up);cancelAnimationFrame(raf.current);drag.current=null;delete root.dataset.skyPan;delete root.dataset.skyDragging};
- },[enabled,available]);
+  return()=>{window.removeEventListener('pointerdown',down);window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up);window.removeEventListener('portfolio-orbit-reset',reset);cancelAnimationFrame(raf.current);drag.current=null;delete root.dataset.skyPan;delete root.dataset.skyDragging};
+ },[enabled,available,theme]);
  useEffect(()=>{
   if(focus||paused||enabled)return;
   let frame=0;const root=document.documentElement;
@@ -59,6 +63,6 @@ export function SkyPan({paused,focus,theme,explore}){
  <label>Tilt · {Math.round(pos.tilt)}° <input disabled={!canMove} aria-label="Orbit tilt" type="range" min="-45" max="45" value={pos.tilt} onChange={e=>update(pos.roll,+e.target.value)}/></label>
  <button type="button" onClick={()=>window.dispatchEvent(new Event(theme==='dark'?'portfolio-open-sky':'portfolio-open-sun'))}>{theme==='dark'?'Open star map · names & lines':'Open Sun & Nature Explorer'}</button>
  {explore&&<button type="button" onClick={()=>window.dispatchEvent(new Event('portfolio-open-panorama'))}>Open 360° panoramic sky</button>}
- <small>{!enabled?'Enter Explore Mode to orbit the sky.':!available?'The Moon is below the horizon at the selected time. Adjust the garden clock to explore.':'The '+body+' is the fixed pivot. Drag the empty background, use the pad or arrow keys. Vertical page scrolling remains available on touch.'} This is an artistic perspective view; the astronomical explorer retains its real coordinates.</small>
+ <small>{!enabled?'Enter Explore Mode to orbit the sky.':!available?'The celestial body is hidden by the current sky or weather. Adjust the garden clock or season to explore.':'The '+body+' is the fixed pivot. Drag the empty background, use the pad or arrow keys. Click the '+body+' to reset the view. Vertical page scrolling remains available on touch.'} This is an artistic perspective view; the astronomical explorer retains its real coordinates.</small>
  </section>
 }
