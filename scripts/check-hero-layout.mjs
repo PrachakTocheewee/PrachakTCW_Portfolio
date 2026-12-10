@@ -54,13 +54,20 @@ try {
     const canvas=page.locator('.'+(theme==='dark'?'night-sky':'day-sky')+' .orbit-atmosphere');
     await canvas.waitFor({state:'visible'});
     const slider=page.getByRole('slider',{name:'Orbit angle',exact:true});
-    for(const angle of [-180,-90,0,90,179]){
+    for(const angle of [0,90,180,270,359,360]){
       await slider.evaluate((el,v)=>{Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,String(v));el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))},angle);
       await page.waitForFunction(v=>parseFloat(document.documentElement.style.getPropertyValue('--sky-orbit-roll'))===v,angle);
       const pixels=await canvas.evaluate(el=>{const c=el.getContext('2d'),w=el.width,h=el.height,arr=c.getImageData(0,0,w,h).data;let n=0;for(let i=3;i<arr.length;i+=4)if(arr[i]>15)n++;return n});
       assert(pixels>40,'Empty celestial field at '+theme+' '+angle);
       if(theme==='dark')assert(Number(await canvas.getAttribute('data-five-point-count'))>=3,'Five-point stars must remain visible at '+angle);
     }
+    const pad=page.locator('.sky-pan-pad');
+    await pad.focus();
+    await pad.press('ArrowRight');
+    await page.waitForFunction(()=>parseFloat(document.documentElement.style.getPropertyValue('--sky-orbit-roll'))===10);
+    await pad.press('ArrowLeft');
+    await pad.press('ArrowLeft');
+    await page.waitForFunction(()=>parseFloat(document.documentElement.style.getPropertyValue('--sky-orbit-roll'))===350);
     await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
     const reset=page.locator(theme==='dark'?'.moon-wish-trigger':'.sun-orbit-reset');
     await reset.click({timeout:5000});
