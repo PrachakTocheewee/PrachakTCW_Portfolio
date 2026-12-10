@@ -28,3 +28,7 @@
 #root>.sky-caption{left:50%;right:auto;transform:translateX(-50%);top:calc(var(--sky-nav-clearance,108px) - 10px);max-width:calc(100vw - 28px);width:max-content;text-align:center;background:transparent}
 #root .sky-scene .sun,#root .sky-scene .moon{pointer-events:none}
 [data-sky-orbit=enabled] #root .sky-scene .sun{cursor:pointer}
+
+#root>.sun-orbit-reset{display:none;position:fixed;z-index:3;border:0;border-radius:50%;background:transparent;left:var(--sky-orbit-x,82%);top:var(--sky-orbit-y,18%);width:var(--sky-orbit-size,100px);height:var(--sky-orbit-size,100px);transform:translate(-50%,-50%);padding:0;cursor:pointer}
+[data-sky-orbit=enabled][data-orbit-anchor=visible] #root>.sun-orbit-reset{display:block}
+#root>.sun-orbit-reset:focus-visible{outline:2px solid var(--accent)}
