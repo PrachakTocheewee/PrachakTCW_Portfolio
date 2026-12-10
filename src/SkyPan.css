@@ -8,3 +8,13 @@
 #root .real-sky>span{display:none}#root .real-sky{background:transparent!important}
 [data-focus=off] #root>main,[data-focus=off] #root main>.section{background-color:transparent}
 #root .ultimate-dialog{pointer-events:auto}
+
+/* Celestial-pivot orbit: atmosphere moves in perspective, celestial body and page stay fixed. */
+#root .sky-orbit-field{position:absolute;inset:0;overflow:visible;transform-origin:var(--sky-orbit-x,50%) var(--sky-orbit-y,30%);z-index:1}
+#root .sky-scene .sun{z-index:10}
+#root .sky-orbit-field>.moon-background-atlas{position:absolute;inset:0;z-index:1;pointer-events:none}
+[data-sky-orbit=enabled] #root .sky-orbit-field{transform:perspective(1400px) rotateZ(var(--sky-orbit-roll,0deg)) rotateX(var(--sky-orbit-tilt,0deg));will-change:transform}
+[data-sky-orbit=enabled] #root .sky-scene .sun,[data-sky-orbit=enabled] #root .sky-scene .moon,[data-sky-orbit=enabled] #root .moon-wish-trigger,[data-sky-orbit=enabled] #root .moon-ripple{translate:none}
+[data-sky-orbit=enabled] #root .sky-orbit-field .nebula{transform:none!important}
+.sky-pan-pad .orbit-hint{display:grid;gap:3px;padding:8px;font-size:12px}
+.sky-pan-pad .orbit-hint strong{font-size:13px}
