@@ -36,7 +36,14 @@ export function DragonHead({dragon:d,uid:provided}){const reactId=useId(),uid=pr
 const smooth=t=>t*t*(3-2*t),clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const mix=(a,b,t)=>a+(b-a)*t;
 const ramp=(t,a,b)=>smooth(clamp((t-a)/(b-a),0,1));
-function pose(ms,origin){const t=ms/1000,f=Math.max(0,t-8),asc=ramp(t,23,32),morph=ramp(t,1,8),lift=ramp(t,0,8),turn=ramp(t,0,3),level=ramp(t,6,10),ang=Number.isFinite(origin.a)?Math.atan2(Math.sin(origin.a),Math.cos(origin.a)):0,up=-65*Math.PI/180,delta=Math.atan2(Math.sin(up-ang),Math.cos(up-ang));return {x:mix(origin.x+Math.cos(ang)*24*(origin.fishScale||.7),465+Math.sin(f*.49)*65+asc*30,lift),y:mix(origin.y+Math.sin(ang)*24*(origin.fishScale||.7),-5+Math.sin(f*.7)*26-asc*780,lift),phase:t*2.1,s:mix(origin.fishScale||.7,.86,morph)-.25*asc,angle:(ang+delta*turn)*180/Math.PI+(48+Math.sin(f*.6)*7)*level-62*asc,morph,head:ramp(t,2.8,7.4),horn:ramp(t,4.3,7.6),mane:ramp(t,3.8,8),legs:ramp(t,3.4,7.7),fin:1-ramp(t,2,6.7),texture:ramp(t,2,7.8),glow:Math.sin(Math.PI*ramp(t,.3,8)),t,asc};}
+function pose(ms,origin){
+ const t=ms/1000,f=Math.max(0,t-8),asc=ramp(t,23,32),morph=ramp(t,1,8),lift=ramp(t,0,8),turn=ramp(t,0,3),level=ramp(t,6,10),ang=Number.isFinite(origin.a)?Math.atan2(Math.sin(origin.a),Math.cos(origin.a)):0,up=-65*Math.PI/180,delta=Math.atan2(Math.sin(up-ang),Math.cos(up-ang));
+ const flight=(v)=>{const q=Math.max(0,v-8),u=clamp((v-23)/9,0,1),rise=u*u;return {x:465+Math.sin(q*.49)*65+145*Math.sin(Math.PI*u)+100*rise,y:-5+Math.sin(q*.7)*26-760*rise}};
+ const p=flight(t),prev=flight(t-.03),after=flight(t+.03),heading=Math.atan2(after.y-prev.y,after.x-prev.x)*180/Math.PI;
+ const climb=ramp(t,23,25),base=(ang+delta*turn)*180/Math.PI+(48+Math.sin(f*.6)*7)*level;
+ const aim=base+Math.atan2(Math.sin((heading-base)*Math.PI/180),Math.cos((heading-base)*Math.PI/180))*180/Math.PI*climb;
+ return {x:mix(origin.x+Math.cos(ang)*24*(origin.fishScale||.7),p.x,lift),y:mix(origin.y+Math.sin(ang)*24*(origin.fishScale||.7),p.y,lift),phase:t*2.1+asc*5,s:mix(origin.fishScale||.7,.86,morph)-.25*asc,angle:aim,morph,head:ramp(t,2.8,7.4),horn:ramp(t,4.3,7.6),mane:ramp(t,3.8,8),legs:ramp(t,3.4,7.7),fin:1-ramp(t,2,6.7),texture:ramp(t,2,7.8),glow:0,t,asc};
+}
 function geometry(phase,d,morph=1){
  const n=64,L=430*d.width,points=Array.from({length:n+1},(_,i)=>{const u=i/n,wave=9.7*u-phase*.78,fx=-54*u,fy=Math.sin(phase-u*5)*4*u*u,fr=(6+11*Math.sin(Math.PI*u))*Math.pow(1-u,.7)+.65;return {x:mix(fx,-L*u,morph),y:mix(fy,88*u+Math.sin(u*Math.PI)*58+(Math.sin(wave)-Math.sin(-phase*.78))*43*(.55+.45*u),morph),r:mix(fr,(10.6+3.5*Math.sin(Math.PI*u))*Math.pow(1-u,.80)+.65,morph)}});
  const p=points.map((a,i)=>{const b=points[Math.max(0,i-1)],c=points[Math.min(n,i+1)],dx=c.x-b.x,dy=c.y-b.y,len=Math.hypot(dx,dy)||1;return {...a,nx:-dy/len,ny:dx/len,tx:-dx/len,ty:-dy/len,angle:Math.atan2(-dy,-dx)*180/Math.PI}});
