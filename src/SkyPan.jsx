@@ -1,6 +1,64 @@
-import React,{useEffect,useRef,useState} from 'react';
+import React,{useEffect,useLayoutEffect,useRef,useState} from 'react';
 import './SkyPan.css';
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
-const bounds=()=>({x:Math.round(innerWidth*.8),y:Math.round(innerHeight*.45)});
+const wrap=n=>((n+180)%360+360)%360-180;
+const initial=()=>({roll:0,tilt:0});
 const emptyTarget=e=>e instanceof Element&&e.matches('html,body,#root,main,.wrap,.hero-bg,.hero,.section,.footer-landscape,.garden-canvas,.garden-canvas canvas')&&!e.closest('button,a,input,select,textarea,summary,dialog,[role=dialog],.panel,.living-settings,.world-journal,.sky-pan');
-export function SkyPan({paused,focus,theme,explore}){const [pos,P]=useState({x:0,y:0}),[limit,B]=useState(bounds),drag=useRef(null),latest=useRef(pos),raf=useRef(0);latest.current=pos;const update=(x,y)=>{const b=bounds();P({x:clamp(Math.round(x),-b.x,b.x),y:clamp(Math.round(y),-b.y,b.y)})};useEffect(()=>{const root=document.documentElement;root.style.setProperty('--sky-pan-x',pos.x+'px');root.style.setProperty('--sky-pan-y',pos.y+'px');return()=>{root.style.removeProperty('--sky-pan-x');root.style.removeProperty('--sky-pan-y')}},[pos]);useEffect(()=>{const resize=()=>{B(bounds());update(latest.current.x,latest.current.y)};window.addEventListener('resize',resize);return()=>window.removeEventListener('resize',resize)},[]);useEffect(()=>{if(!explore||focus){P({x:0,y:0});return}const root=document.documentElement;root.dataset.skyPan='enabled';const down=e=>{if(!e.isPrimary||e.button!==0||!emptyTarget(e.target))return;drag.current={id:e.pointerId,x:e.clientX,y:e.clientY,start:latest.current,target:e.target,moved:false}};const move=e=>{const d=drag.current;if(!d||d.pad||d.id!==e.pointerId)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;if(!d.moved&&Math.hypot(dx,dy)<7)return;if(e.pointerType==='touch'&&!d.moved&&Math.abs(dy)>Math.abs(dx)){drag.current=null;return}d.moved=true;root.dataset.skyDragging='true';if(e.cancelable)e.preventDefault();cancelAnimationFrame(raf.current);raf.current=requestAnimationFrame(()=>update(d.start.x+dx,d.start.y+dy))};const up=e=>{if(drag.current?.id!==e.pointerId)return;drag.current=null;delete root.dataset.skyDragging};window.addEventListener('pointerdown',down);window.addEventListener('pointermove',move,{passive:false});window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);return()=>{window.removeEventListener('pointerdown',down);window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up);cancelAnimationFrame(raf.current);drag.current=null;delete root.dataset.skyPan;delete root.dataset.skyDragging}},[explore,focus]);useEffect(()=>{if(focus||paused)return;let frame=0;const root=document.documentElement;const scroll=()=>{if(frame)return;frame=requestAnimationFrame(()=>{frame=0;root.style.setProperty('--sky-parallax-y',clamp(-scrollY*.035,-85,0)+'px')})};scroll();window.addEventListener('scroll',scroll,{passive:true});return()=>{window.removeEventListener('scroll',scroll);cancelAnimationFrame(frame);root.style.removeProperty('--sky-parallax-y')}},[focus,paused]);return <section className="sky-pan" aria-label="Background controls"><div className="sky-pan-head"><strong>Explore the background</strong><button type="button" onClick={()=>update(0,0)}>Reset view</button></div><div className={'sky-pan-pad '+theme} role="slider" tabIndex={0} aria-label="Pan the background horizontally" aria-valuemin={-limit.x} aria-valuemax={limit.x} aria-valuenow={pos.x} onKeyDown={e=>{if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(e.key)){e.preventDefault();update(e.key==='Home'?-limit.x:e.key==='End'?limit.x:pos.x+(e.key==='ArrowLeft'?-10:e.key==='ArrowRight'?10:0),pos.y+(e.key==='ArrowUp'?-10:e.key==='ArrowDown'?10:0))}}} onPointerDown={e=>{if(e.button!==0)return;drag.current={id:e.pointerId,x:e.clientX,y:e.clientY,start:pos,pad:true};e.currentTarget.setPointerCapture(e.pointerId)}} onPointerMove={e=>{const d=drag.current;if(d?.pad&&d.id===e.pointerId)update(d.start.x+e.clientX-d.x,d.start.y+e.clientY-d.y)}} onPointerUp={()=>drag.current=null} onPointerCancel={()=>drag.current=null} onLostPointerCapture={()=>drag.current=null}><span>Drag the sky ↔ ↕</span></div><label>Horizontal <input aria-label="Sky position" type="range" min={-limit.x} max={limit.x} value={pos.x} onChange={e=>update(+e.target.value,pos.y)}/></label><label>Vertical <input aria-label="Vertical sky position" type="range" min={-limit.y} max={limit.y} value={pos.y} onChange={e=>update(pos.x,+e.target.value)}/></label><button type="button" onClick={()=>window.dispatchEvent(new Event(theme==='dark'?'portfolio-open-sky':'portfolio-open-sun'))}>{theme==='dark'?'Open star map · names & lines':'Open Sun & Nature Explorer'}</button>{explore&&<button type="button" onClick={()=>window.dispatchEvent(new Event('portfolio-open-panorama'))}>Open 360° panoramic sky</button>}<small>{explore?'Drag empty background directly with your mouse, or swipe horizontally on touch. Use this pad for two-axis touch movement.':'Enter Explore Mode to drag the page background directly.'} The star map uses separate astronomical coordinates.</small></section>}
+const orbitFromDrag=(start,dx,dy)=>({roll:wrap(start.roll+dx*360/Math.max(320,innerWidth)),tilt:clamp(start.tilt+dy*.2,-45,45)});
+export function SkyPan({paused,focus,theme,explore}){
+ const [pos,P]=useState(initial),[available,A]=useState(true),drag=useRef(null),latest=useRef(pos),raf=useRef(0);
+ const enabled=explore&&!focus,body=theme==='dark'?'Moon':'Sun';
+ const update=(roll,tilt)=>{const n={roll:wrap(roll),tilt:clamp(tilt,-45,45)};latest.current=n;P(n)};
+ useLayoutEffect(()=>{
+  if(!enabled)return;
+  const root=document.documentElement;
+  root.dataset.skyOrbit='enabled';
+  const measure=()=>{
+   const anchor=document.querySelector(theme==='dark'?'.sky-scene .night-sky .moon':'.sky-scene .day-sky .sun');
+   A(!!anchor);
+   if(!anchor){root.style.setProperty('--sky-orbit-x','50%');root.style.setProperty('--sky-orbit-y','30%');return}
+   const rect=anchor.getBoundingClientRect();
+   root.style.setProperty('--sky-orbit-x',rect.left+rect.width/2+'px');
+   root.style.setProperty('--sky-orbit-y',rect.top+rect.height/2+'px');
+  };
+  measure();window.addEventListener('resize',measure);
+  const tick=setInterval(measure,1000);
+  return()=>{clearInterval(tick);window.removeEventListener('resize',measure);delete root.dataset.skyOrbit;['--sky-orbit-x','--sky-orbit-y'].forEach(k=>root.style.removeProperty(k))};
+ },[enabled,theme]);
+ useLayoutEffect(()=>{
+  const root=document.documentElement;
+  if(enabled&&available){root.style.setProperty('--sky-orbit-roll',pos.roll+'deg');root.style.setProperty('--sky-orbit-tilt',pos.tilt+'deg')}
+  else{root.style.removeProperty('--sky-orbit-roll');root.style.removeProperty('--sky-orbit-tilt')}
+  return()=>{root.style.removeProperty('--sky-orbit-roll');root.style.removeProperty('--sky-orbit-tilt')};
+ },[enabled,available,pos]);
+ useEffect(()=>{
+  if(!enabled){update(0,0);return}
+  const root=document.documentElement;root.dataset.skyPan='enabled';
+  const down=e=>{if(!available||!e.isPrimary||e.button!==0||!emptyTarget(e.target))return;drag.current={id:e.pointerId,x:e.clientX,y:e.clientY,start:latest.current,moved:false}};
+  const move=e=>{const d=drag.current;if(!d||d.pad||d.id!==e.pointerId)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;if(!d.moved&&Math.hypot(dx,dy)<7)return;if(e.pointerType==='touch'&&!d.moved&&Math.abs(dy)>Math.abs(dx)){drag.current=null;return}d.moved=true;root.dataset.skyDragging='true';if(e.cancelable)e.preventDefault();cancelAnimationFrame(raf.current);raf.current=requestAnimationFrame(()=>{const n=orbitFromDrag(d.start,dx,dy);update(n.roll,n.tilt)})};
+  const up=e=>{if(drag.current?.id!==e.pointerId)return;drag.current=null;delete root.dataset.skyDragging};
+  window.addEventListener('pointerdown',down);window.addEventListener('pointermove',move,{passive:false});window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);
+  return()=>{window.removeEventListener('pointerdown',down);window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up);cancelAnimationFrame(raf.current);drag.current=null;delete root.dataset.skyPan;delete root.dataset.skyDragging};
+ },[enabled,available]);
+ useEffect(()=>{
+  if(focus||paused||enabled)return;
+  let frame=0;const root=document.documentElement;
+  const scroll=()=>{if(frame)return;frame=requestAnimationFrame(()=>{frame=0;root.style.setProperty('--sky-parallax-y',clamp(-scrollY*.035,-85,0)+'px')})};
+  scroll();window.addEventListener('scroll',scroll,{passive:true});
+  return()=>{window.removeEventListener('scroll',scroll);cancelAnimationFrame(frame);root.style.removeProperty('--sky-parallax-y')};
+ },[focus,paused,enabled]);
+ const canMove=enabled&&available;
+ return <section className="sky-pan" aria-label="Celestial orbit controls">
+ <div className="sky-pan-head"><strong>Celestial Orbit · {body}</strong><button type="button" onClick={()=>update(0,0)}>Reset view</button></div>
+ <div className={'sky-pan-pad '+theme} role="slider" tabIndex={canMove?0:-1} aria-disabled={!canMove} aria-label={'Orbit around the '+body} aria-valuemin={-180} aria-valuemax={180} aria-valuenow={Math.round(pos.roll)} aria-valuetext={Math.round(pos.roll)+' degrees; tilt '+Math.round(pos.tilt)+' degrees'}
+ onKeyDown={e=>{if(!canMove)return;if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(e.key)){e.preventDefault();if(e.key==='Home')update(0,0);else update(e.key==='End'?179:pos.roll+(e.key==='ArrowLeft'?-10:e.key==='ArrowRight'?10:0),pos.tilt+(e.key==='ArrowUp'?-5:e.key==='ArrowDown'?5:0))}}}
+ onPointerDown={e=>{if(!canMove||e.button!==0)return;drag.current={id:e.pointerId,x:e.clientX,y:e.clientY,start:latest.current,pad:true};e.currentTarget.setPointerCapture(e.pointerId)}}
+ onPointerMove={e=>{const d=drag.current;if(d?.pad&&d.id===e.pointerId){const n=orbitFromDrag(d.start,e.clientX-d.x,e.clientY-d.y);update(n.roll,n.tilt)}}}
+ onPointerUp={()=>drag.current=null} onPointerCancel={()=>drag.current=null} onLostPointerCapture={()=>drag.current=null}><span className="orbit-hint"><strong>Drag to orbit the {body}</strong><span>360° rotation · perspective tilt</span></span></div>
+ <label>Orbit angle · {Math.round(pos.roll)}° <input disabled={!canMove} aria-label="Orbit angle" type="range" min="-180" max="180" value={pos.roll} onChange={e=>update(+e.target.value,pos.tilt)}/></label>
+ <label>Tilt · {Math.round(pos.tilt)}° <input disabled={!canMove} aria-label="Orbit tilt" type="range" min="-45" max="45" value={pos.tilt} onChange={e=>update(pos.roll,+e.target.value)}/></label>
+ <button type="button" onClick={()=>window.dispatchEvent(new Event(theme==='dark'?'portfolio-open-sky':'portfolio-open-sun'))}>{theme==='dark'?'Open star map · names & lines':'Open Sun & Nature Explorer'}</button>
+ {explore&&<button type="button" onClick={()=>window.dispatchEvent(new Event('portfolio-open-panorama'))}>Open 360° panoramic sky</button>}
+ <small>{!enabled?'Enter Explore Mode to orbit the sky.':!available?'The Moon is below the horizon at the selected time. Adjust the garden clock to explore.':'The '+body+' is the fixed pivot. Drag the empty background, use the pad or arrow keys. Vertical page scrolling remains available on touch.'} This is an artistic perspective view; the astronomical explorer retains its real coordinates.</small>
+ </section>
+}
