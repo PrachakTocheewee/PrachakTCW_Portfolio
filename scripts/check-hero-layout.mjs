@@ -67,6 +67,19 @@ try {
     console.log('PASS celestial orbit coverage and disc reset',theme);
   }
   console.log('CELESTIAL_ORBIT_GATE_PASS');
+  for(const [width,height] of [[1440,900],[390,844],[320,568]]){
+    await page.setViewportSize({width,height});
+    await page.goto('http://127.0.0.1:4179/?qaMode=explore&qaTheme=dark',{waitUntil:'domcontentloaded'});
+    assert.equal(await page.locator('.header .top-arrow').count(),0);
+    await page.evaluate(()=>window.scrollTo({top:document.documentElement.scrollHeight,behavior:'instant'}));
+    const arrow=page.locator('.floating-top-arrow');
+    await arrow.waitFor({state:'visible',timeout:10000});
+    const rect=await arrow.boundingBox();
+    assert(rect.y>height-190&&rect.x>width-190,'Back to top must be near bottom-right');
+    await arrow.click();
+    await page.waitForFunction(()=>window.scrollY<5);
+    console.log('PASS bottom return button',width,height);
+  }
   await context.close();
   assert.equal(passed,66);
   console.log('HERO_LAYOUT_GATE_PASS 66/66 viewport/mode/theme combinations; 132 geometry checks');
