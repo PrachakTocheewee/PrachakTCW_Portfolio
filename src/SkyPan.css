@@ -18,3 +18,13 @@
 [data-sky-orbit=enabled] #root .sky-orbit-field .nebula{transform:none!important}
 .sky-pan-pad .orbit-hint{display:grid;gap:3px;padding:8px;font-size:12px}
 .sky-pan-pad .orbit-hint strong{font-size:13px}
+
+/* The atmosphere is rendered directly in viewport coordinates, never as a rotating rectangular texture. */
+#root .orbit-atmosphere{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;z-index:1}
+[data-sky-orbit=enabled] #root .sky-orbit-field{transform:none;will-change:auto}
+#root .sky-scene .night-sky{background:radial-gradient(ellipse at 83% 19%,rgba(113,94,162,.24),transparent 67%),radial-gradient(ellipse at 8% 77%,rgba(40,91,118,.29),transparent 65%),linear-gradient(155deg,#10182d,#1b203c 51%,#10192c)}
+#root .sky-scene .nebula{inset:-35%;background:radial-gradient(ellipse at 64% 31%,rgba(128,110,186,.10),transparent 59%),radial-gradient(ellipse at 22% 63%,rgba(56,125,147,.07),transparent 65%)}
+#root .sky-scene .aurora{opacity:.08}
+#root>.sky-caption{left:50%;right:auto;transform:translateX(-50%);top:calc(var(--sky-nav-clearance,108px) - 10px);max-width:calc(100vw - 28px);width:max-content;text-align:center;background:transparent}
+#root .sky-scene .sun,#root .sky-scene .moon{pointer-events:none}
+[data-sky-orbit=enabled] #root .sky-scene .sun{cursor:pointer}
