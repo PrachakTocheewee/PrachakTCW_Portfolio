@@ -16,14 +16,15 @@ export function SkyPan({paused,focus,theme,explore}){
   const measure=()=>{
    const anchor=document.querySelector(theme==='dark'?'.sky-scene .night-sky .moon':'.sky-scene .day-sky .sun');
    const rect=anchor?.getBoundingClientRect();
-   const visible=!!rect&&rect.width>0&&rect.height>0; A(visible);
+   const visible=!!rect&&rect.width>0&&rect.height>0; A(visible);root.dataset.orbitAnchor=visible?'visible':'hidden';
    if(!visible){root.style.setProperty('--sky-orbit-x','50%');root.style.setProperty('--sky-orbit-y','30%');return}
+   root.style.setProperty('--sky-orbit-size',Math.min(rect.width,rect.height)+'px');
    root.style.setProperty('--sky-orbit-x',rect.left+rect.width/2+'px');
    root.style.setProperty('--sky-orbit-y',rect.top+rect.height/2+'px');
   };
   measure();window.addEventListener('resize',measure);
   const tick=setInterval(measure,1000);
-  return()=>{clearInterval(tick);window.removeEventListener('resize',measure);delete root.dataset.skyOrbit;['--sky-orbit-x','--sky-orbit-y'].forEach(k=>root.style.removeProperty(k))};
+  return()=>{clearInterval(tick);window.removeEventListener('resize',measure);delete root.dataset.skyOrbit;delete root.dataset.orbitAnchor;['--sky-orbit-x','--sky-orbit-y','--sky-orbit-size'].forEach(k=>root.style.removeProperty(k))};
  },[enabled,theme]);
  useLayoutEffect(()=>{
   const root=document.documentElement;
