@@ -1,0 +1,70 @@
+import { chromium, webkit } from 'playwright';
+import assert from 'node:assert/strict';
+import { mkdir } from 'node:fs/promises';
+import { spawn } from 'node:child_process';
+const engine=process.env.QA_ENGINE==='webkit'?webkit:chromium;
+const mobile=process.env.QA_DEVICE==='mobile';
+const viewport=mobile?{width:390,height:844}:{width:1440,height:900};
+const evidence='review-evidence/dragon-v8';
+await mkdir(evidence,{recursive:true});
+const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port','4173','--strictPort'],{stdio:'inherit'});
+const base='http://127.0.0.1:4173';
+const ids=['kohaku','sanke','shiro','asagi','butterfly','platinum','gold','silver'];
+const failures=[];
+let browser;
+try {
+ let online=false;
+ for(let i=0;i<50;i++){try{if((await fetch(base)).ok){online=true;break}}catch{}await new Promise(r=>setTimeout(r,200))}
+ assert.ok(online,'preview did not start');
+ browser=await engine.launch({headless:true});
+ for(const theme of ['light','dark']){
+  const context=await browser.newContext({viewport,hasTouch:mobile,deviceScaleFactor:1,reducedMotion:'no-preference',timezoneId:'Asia/Bangkok',recordVideo:{dir:evidence,size:mobile?{width:390,height:844}:{width:960,height:600}}});
+  try{
+   await context.addInitScript(()=>{localStorage.setItem('portfolio-experience-v2','focus');localStorage.setItem('garden-motion','on');localStorage.setItem('garden-performance-v1','balanced')});
+   const page=await context.newPage();page.setDefaultTimeout(15000);
+   const errors=[];page.on('pageerror',e=>errors.push(String(e)));page.on('crash',()=>errors.push('page crashed'));
+   await page.goto(base,{waitUntil:'domcontentloaded'});
+   await page.getByRole('button',{name:'Enter Garden Experience',exact:true}).click();
+   await page.locator('.garden-clock-value').click();
+   await page.locator('#garden-clock-edit input[type=date]').fill('2026-12-25');
+   await page.locator('#garden-clock-edit input[type=time]').fill(theme==='light'?'12:30':'20:30');
+   await page.getByRole('button',{name:'Preview sky',exact:true}).click();
+   await page.waitForFunction(theme=>document.documentElement.dataset.theme===theme,theme);
+   const pond=page.locator('#koi-garden'),fish=pond.locator('.koi-swimmer');
+   await pond.scrollIntoViewIfNeeded();
+   await page.waitForFunction(()=>!document.querySelector('#koi-garden')?.classList.contains('koi-still'));
+   const count=await fish.count();assert.equal(count,6,'existing garden koi count changed');
+   const feed=pond.getByRole('button',{name:'Feed koi',exact:true});
+   for(let i=0;i<3;i++)await feed.click();
+   const gate=pond.getByRole('button',{name:'Dragon Gate ✧',exact:true});
+   const choice=pond.getByRole('combobox',{name:'Choose koi dragon'});
+   for(const id of ids){
+    try{
+     await choice.selectOption(id);await gate.click();await pond.scrollIntoViewIfNeeded();
+     const v8=pond.locator('[data-dragon-v8="'+id+'"]');
+     await v8.waitFor({state:'attached'});
+     const stage=async name=>page.waitForFunction(({id,name})=>document.querySelector('[data-dragon-v8="'+id+'"]')?.dataset.stage===name,{id,name},{timeout:90000});
+     await stage('upstream');await stage('gate');await stage('morph');
+     await page.waitForFunction(id=>Number(document.querySelector('[data-dragon-v8="'+id+'"]')?.dataset.dragonElapsed)>7300,id,{timeout:90000});
+     await pond.screenshot({path:evidence+'/'+theme+'-'+id+'-morph.png'});
+     await stage('coil');
+     const body=v8.locator('[id$="-pose-body"] path').first();
+     const d=await body.getAttribute('d');
+     await page.waitForTimeout(500);
+     assert.notEqual(await body.getAttribute('d'),d,'dragon body did not deform');
+     const frames=await v8.evaluate(el=>new Promise(resolve=>{const values=[];let start;function tick(t){start??=t;values.push(el.dataset.dragonElapsed);if(t-start<1800){requestAnimationFrame(tick);return}resolve({painted:new Set(values).size,seconds:(t-start)/1000})}requestAnimationFrame(tick)}));
+     console.log('V8 pacing',theme,id,JSON.stringify(frames));assert.ok(frames.painted>=10,'V8 geometry stalled');
+     await pond.screenshot({path:evidence+'/'+theme+'-'+id+'-coil.png'});
+     const bounds=await v8.evaluate(el=>{const body=el.querySelector('[id$="-pose-body"] path'),svg=el.ownerSVGElement;if(!body||!svg)return null;const b=body.getBoundingClientRect(),v=svg.getBoundingClientRect();return {left:b.left-v.left,right:v.right-b.right,top:b.top-v.top,bottom:v.bottom-b.bottom,width:b.width,height:b.height}});
+     assert.ok(bounds&&bounds.width>0&&bounds.height>0&&Math.min(bounds.left,bounds.right,bounds.top,bounds.bottom)>=-3,'body clipped during coil '+JSON.stringify(bounds));
+     const water=pond.locator('[data-flow-tier]').first(),w=await water.getAttribute('transform');await page.waitForTimeout(350);assert.notEqual(await water.getAttribute('transform'),w,'waterfall frozen during transformation');
+     await stage('flight');await stage('exit');await v8.waitFor({state:'detached',timeout:90000});
+     assert.equal(await fish.count(),count);assert.equal(await gate.isEnabled(),true);
+     assert.ok(await fish.evaluateAll(nodes=>nodes.every(n=>getComputedStyle(n).opacity==='1')),'replacement fish not visible');
+     assert.deepEqual(errors,[]);console.log('V8 PASS',theme,id);
+    }catch(e){failures.push(theme+' '+id+': '+e.message);console.error('V8 FAIL',theme,id,e);await page.screenshot({path:evidence+'/'+theme+'-'+id+'-failure.png'}).catch(()=>{});if(await pond.locator('[data-dragon-v8]').count())break;}
+   }
+  }finally{await context.close()}
+ }
+}finally{await browser?.close();server.kill()}
+assert.deepEqual(failures,[],'Dragon V8 playback failures');
