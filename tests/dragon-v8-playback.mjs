@@ -35,11 +35,22 @@ try {
    await page.waitForFunction(()=>!document.querySelector('#koi-garden')?.classList.contains('koi-still'));
    const count=await fish.count();assert.equal(count,6,'existing garden koi count changed');
    const feed=pond.getByRole('button',{name:'Feed koi',exact:true});
-   for(let i=0;i<3;i++)await feed.click();
+   // Wait for React to acknowledge each actual click. WebKit may swallow a
+   // click while Explore is settling; do not pretend three clicks were received.
+   for(let i=0;i<3;i++){
+     const before=Number(await pond.getAttribute('data-feed-count'));
+     await feed.scrollIntoViewIfNeeded();
+     for(let attempt=0;attempt<3;attempt++){
+       await feed.click();
+       try{await page.waitForFunction(before=>Number(document.querySelector('#koi-garden')?.dataset.feedCount)>before,before,{timeout:2500});break}
+       catch(e){if(attempt===2)throw new Error('Feed click not acknowledged after three attempts; count '+before,{cause:e})}
+     }
+   }
+   assert.ok(Number(await pond.getAttribute('data-feed-count'))>=3,'unlock requires three acknowledged feeds');
    const gate=pond.getByRole('button',{name:'Dragon Gate ✧',exact:true});
    const choice=pond.getByRole('combobox',{name:'Choose koi dragon'});
     try{
-     await choice.selectOption(id);assert.equal(await choice.inputValue(),id);await page.waitForFunction(id=>document.querySelector('#koi-garden select[aria-label="Choose koi dragon"]')?.value===id,id);
+     await choice.waitFor({state:'visible',timeout:30000});await choice.selectOption(id);assert.equal(await choice.inputValue(),id);await page.waitForFunction(id=>document.querySelector('#koi-garden select[aria-label="Choose koi dragon"]')?.value===id,id);
      await gate.click();await pond.scrollIntoViewIfNeeded();
      const v8=pond.locator('[data-dragon-v8="'+id+'"]');
      await v8.waitFor({state:'attached',timeout:30000});
