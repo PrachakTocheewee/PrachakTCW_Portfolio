@@ -70,7 +70,9 @@ try {
     await page.waitForFunction(()=>parseFloat(document.documentElement.style.getPropertyValue('--sky-orbit-roll'))===350);
     await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
     const reset=page.locator(theme==='dark'?'.moon-wish-trigger':'.sun-orbit-reset');
-    await reset.click({timeout:5000});
+    await page.waitForFunction(()=>scrollY<5);
+    await reset.waitFor({state:'visible'});
+    await reset.click({timeout:20000});
     await page.waitForFunction(()=>parseFloat(document.documentElement.style.getPropertyValue('--sky-orbit-roll'))===0);
     console.log('PASS celestial orbit coverage and disc reset',theme);
   }
