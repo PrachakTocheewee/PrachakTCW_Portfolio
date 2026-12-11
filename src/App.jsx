@@ -2,6 +2,7 @@ import React,{useEffect,useState,useLayoutEffect,useRef} from 'react';
 import './App.css';
 import {BackToTop} from './BackToTop.jsx';
 import DragonDesignReview from './DragonDesignReview.jsx';
+import DragonGardenComparison from './DragonGardenComparison.jsx';
 import {SkyPan} from './SkyPan.jsx';
 import {ExploreIndex} from './ExploreIndex.jsx';
 import {FeaturedLabs} from './FeaturedLabs.jsx';
@@ -38,7 +39,7 @@ function Heading({num,title,sub}){return <div className="heading"><span classNam
 function Out({href,children,className=''}){return <a className={className} href={href} target="_blank" rel="noopener noreferrer">{children} ↗</a>}
 function CV({className='button primary'}){return <a className={className} href={resume} download onClick={()=>{window.dispatchEvent(new Event('portfolio-resume'))}}>↓ Download resume</a>}
 function Tags({items}){return <div className="tags">{items.map(x=><span key={x}>{x}</span>)}</div>}
-export default function App(){if(new URLSearchParams(window.location.search).get('dragon-review')==='1')return <GardenClockProvider><DragonDesignReview/></GardenClockProvider>;return <GardenClockProvider><PortfolioApp/></GardenClockProvider>}
+export default function App(){if(new URLSearchParams(window.location.search).get('dragon-review')==='2')return <GardenClockProvider><DragonGardenComparison/></GardenClockProvider>;if(new URLSearchParams(window.location.search).get('dragon-review')==='1')return <GardenClockProvider><DragonDesignReview/></GardenClockProvider>;return <GardenClockProvider><PortfolioApp/></GardenClockProvider>}
 function PortfolioApp(){const {now,preview,reset}=useGardenClock();
 const [mode,setMode]=useState(()=>{try{return (['auto','light','dark'].includes(localStorage.getItem('portfolio-theme-choice-v2'))?localStorage.getItem('portfolio-theme-choice-v2'):'auto')}catch{return 'auto'}}),[menu,setMenu]=useState(false),[active,setActive]=useState('about');
 const time=skyTime(now);const theme=mode==='auto'?(time==='night'?'dark':'light'):mode;useEffect(()=>{document.documentElement.dataset.sky=mode==='auto'?time:theme==='light'?'daylight':'night';try{localStorage.setItem('portfolio-theme-mode',mode);localStorage.setItem('portfolio-theme-choice-v2',mode)}catch{}},[mode,time,theme]);
