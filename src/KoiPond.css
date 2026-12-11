@@ -120,7 +120,7 @@ html.pond-camera-open #root>.garden-trail::before{content:"";position:fixed;inse
 .pond-surface-shimmer{animation-duration:8s}.pond-bank-reflections{opacity:.75}.cascade-flow-sheet{will-change:auto}.cascade-flow-sheet .cascade-stream{stroke-linecap:round}
 
 /* Keep optional shore/surface animation from competing with the Dragon Gate scene on constrained mobile browsers. */
-@media(max-width:932px){.pond-dragon-active :is(.shore-sway,.real-lily-pad,.cascade-flow-sheet,.cascade-foam,.cascade-spray,.cascade-impact-ring,.pond-surface-shimmer,.pond-bank-reflections,.pond-bubble,.pond-floating-leaf,.pond-rain-ring,.lantern-halo,.stone-lantern-lit){animation-play-state:paused!important}.pond-dragon-active .dragon-gate{pointer-events:none}}
+@media(max-width:932px){.pond-dragon-active :is(.shore-sway,.real-lily-pad,.pond-surface-shimmer,.pond-bank-reflections,.pond-bubble,.pond-floating-leaf,.pond-rain-ring,.lantern-halo,.stone-lantern-lit){animation-play-state:paused!important}.pond-dragon-active .dragon-gate{pointer-events:none}}
 
 /* The waterfall uses the existing visible pond frame loop and SVG user-space coordinates, not CSS transform animation. */
 #root .elegant-koi .cascade-flow-sheet{animation:none!important;pointer-events:none}
