@@ -24,12 +24,11 @@ try {
    await context.addInitScript(()=>{localStorage.setItem('portfolio-experience-v2','focus');localStorage.setItem('garden-motion','on');localStorage.setItem('garden-performance-v1','balanced')});
    const page=await context.newPage();page.setDefaultTimeout(15000);
    const errors=[];page.on('pageerror',e=>errors.push(String(e)));page.on('crash',()=>errors.push('page crashed'));
+   // Fix only Date, not timers or animation frames. Test actual theme rendering independently of the calendar UI.
+   await page.clock.setFixedTime(new Date('2026-12-25T'+(theme==='light'?'12:30':'20:30')+':00+07:00'));
    await page.goto(base,{waitUntil:'domcontentloaded'});
    await page.getByRole('button',{name:'Enter Garden Experience',exact:true}).click();
-   await page.locator('.garden-clock-value').click();
-   await page.locator('#garden-clock-edit input[type=date]').fill('2026-12-25');
-   await page.locator('#garden-clock-edit input[type=time]').fill(theme==='light'?'12:30':'20:30');
-   await page.getByRole('button',{name:'Preview sky',exact:true}).click();
+
    await page.waitForFunction(theme=>document.documentElement.dataset.theme===theme,theme);
    const pond=page.locator('#koi-garden'),fish=pond.locator('.koi-swimmer');
    await pond.scrollIntoViewIfNeeded();
@@ -40,9 +39,10 @@ try {
    const gate=pond.getByRole('button',{name:'Dragon Gate ✧',exact:true});
    const choice=pond.getByRole('combobox',{name:'Choose koi dragon'});
     try{
-     await choice.selectOption(id);await gate.click();await pond.scrollIntoViewIfNeeded();
+     await choice.selectOption(id);assert.equal(await choice.inputValue(),id);await page.waitForFunction(id=>document.querySelector('#koi-garden select[aria-label="Choose koi dragon"]')?.value===id,id);
+     await gate.click();await pond.scrollIntoViewIfNeeded();
      const v8=pond.locator('[data-dragon-v8="'+id+'"]');
-     await v8.waitFor({state:'attached'});
+     await v8.waitFor({state:'attached',timeout:30000});
      const stage=async name=>page.waitForFunction(({id,name})=>document.querySelector('[data-dragon-v8="'+id+'"]')?.dataset.stage===name,{id,name},{timeout:90000});
      await stage('upstream');await stage('gate');await stage('morph');
      await page.waitForFunction(id=>Number(document.querySelector('[data-dragon-v8="'+id+'"]')?.dataset.dragonElapsed)>7300,id,{timeout:90000});
