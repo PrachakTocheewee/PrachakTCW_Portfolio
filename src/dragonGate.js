@@ -8,9 +8,9 @@ export const DRAGON_VARIANTS=Object.freeze([
  {id:'platinum',name:'Platinum Ogon',main:'#e9f4ef',light:'#fffef3',dark:'#63827f',accent:'#c8dedb',mark:'pearl'}
 ].map(Object.freeze));
 export const DRAGON_IDS=Object.freeze(DRAGON_VARIANTS.map(v=>v.id));
-export const validDragonId=id=>id==='dragon'||DRAGON_IDS.includes(id);
+export const validDragonId=id=>id==='dragon'||id==='gold'||id==='silver'||DRAGON_IDS.includes(id);
 export function dragonDiscoveries(storage){try{const v=JSON.parse(storage.getItem(DRAGON_KEY)||'[]');return Array.isArray(v)?[...new Set(v.filter(validDragonId))]:[]}catch{return []}}
 export const dragonUnlocked=storage=>dragonDiscoveries(storage).length>0;
 export function unlockDragon(storage,id='dragon'){if(!validDragonId(id))return false;try{storage.setItem(DRAGON_KEY,JSON.stringify([...new Set([...dragonDiscoveries(storage),id])]));return true}catch{return false}}
-export function dragonVariant(id,night=false){return DRAGON_VARIANTS.find(v=>v.id===id)||{id:'dragon',name:night?'Silver Dragon':'Golden Dragon',main:night?'#b8d9e8':'#dca942',light:night?'#efffff':'#fff2b3',dark:night?'#527d93':'#977027',accent:night?'#b8d9e8':'#dca942',mark:'bonus'}}
+export function dragonVariant(id,night=false){night=id==='silver'||(id!=='gold'&&night);return DRAGON_VARIANTS.find(v=>v.id===id)||{id:'dragon',name:night?'Silver Dragon':'Golden Dragon',main:night?'#b8d9e8':'#dca942',light:night?'#efffff':'#fff2b3',dark:night?'#527d93':'#977027',accent:night?'#b8d9e8':'#dca942',mark:'bonus'}}
 export function dragonFishIndex(id){const index=DRAGON_IDS.indexOf(id);return index<0?4:index}
