@@ -27,7 +27,9 @@ try {
   await page.locator('#newGallery .design-card').first().waitFor({state:'visible'});
   assert.equal(await page.locator('#newGallery .design-card').count(),12);
   assert.equal(await page.locator('#oldGallery .design-card').count(),15);
-  for(let i=0;i<27;i++){
+  assert.equal(await page.locator('#fGallery .design-card').count(),5);
+  assert.equal(await page.locator('#altGallery .design-card').count(),6);
+  for(let i=0;i<38;i++){
     await page.locator('#headChoice').selectOption(String(i));
     await page.locator('#seek').evaluate(el=>{el.value='19';el.dispatchEvent(new Event('input'))});
     assert((await page.locator('#body').getAttribute('d')).length>100);
@@ -49,7 +51,7 @@ try {
   await page.waitForTimeout(150);
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Dragon studio mobile overflow');
   page.off('pageerror',collectDragonError);
-  console.log('DRAGON_DESIGN_GATE_PASS 27 choices, proportion adjustment, stages, replacement fish, mobile');
+  console.log('DRAGON_DESIGN_GATE_PASS 38 choices, proportion adjustment, stages, replacement fish, mobile');
   let passed=0;
   for (const [width,height] of sizes) {
     for (const mode of ['focus','normal','explore']) {
