@@ -32,3 +32,7 @@
 #root>.sun-orbit-reset{display:none;position:fixed;z-index:3;border:0;border-radius:50%;background:transparent;left:var(--sky-orbit-x,82%);top:var(--sky-orbit-y,18%);width:var(--sky-orbit-size,100px);height:var(--sky-orbit-size,100px);transform:translate(-50%,-50%);padding:0;cursor:pointer}
 [data-sky-orbit=enabled][data-orbit-anchor=visible] #root>.sun-orbit-reset{display:block}
 #root>.sun-orbit-reset:focus-visible{outline:2px solid var(--accent)}
+
+/* In orbit mode, use the measured disc center rather than independently animated button coordinates. */
+[data-sky-orbit=enabled] #root>.moon-wish-trigger{left:var(--sky-orbit-x,82%)!important;top:var(--sky-orbit-y,18%)!important;right:auto!important;bottom:auto!important;margin:0!important;width:var(--sky-orbit-size,100px)!important;height:var(--sky-orbit-size,100px)!important;transform:translate(-50%,-50%);transition:none!important;z-index:4}
+[data-sky-orbit=enabled] #root>.sun-orbit-reset{transition:none!important;z-index:4}
