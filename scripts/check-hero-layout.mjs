@@ -19,6 +19,37 @@ try {
     }
   });
   await page.route('**/*',route=>new URL(route.request().url()).origin==='http://127.0.0.1:4179'?route.continue():route.abort());
+  // The new standalone review is part of the exact deploy output.
+  await page.setViewportSize({width:1440,height:900});
+  const dragonErrors=[];const collectDragonError=e=>dragonErrors.push(e.message);
+  page.on('pageerror',collectDragonError);
+  await page.goto('http://127.0.0.1:4179/dragon-design-lab.html',{waitUntil:'domcontentloaded'});
+  await page.locator('#newGallery .design-card').first().waitFor({state:'visible'});
+  assert.equal(await page.locator('#newGallery .design-card').count(),12);
+  assert.equal(await page.locator('#oldGallery .design-card').count(),15);
+  for(let i=0;i<27;i++){
+    await page.locator('#headChoice').selectOption(String(i));
+    await page.locator('#seek').evaluate(el=>{el.value='19';el.dispatchEvent(new Event('input'))});
+    assert((await page.locator('#body').getAttribute('d')).length>100);
+    assert.equal(await page.locator('#head').getAttribute('opacity'),'1');
+  }
+  await page.locator('#newGallery .design-card').first().click();
+  assert.equal(await page.locator('#headChoice').inputValue(),'15');
+  const initialHead=await page.locator('#head').getAttribute('transform');
+  await page.locator('#headSize').evaluate(el=>{el.value='80';el.dispatchEvent(new Event('input'))});
+  assert.notEqual(await page.locator('#head').getAttribute('transform'),initialHead);
+  for(const t of [0,6,9,13,19,30,38,46,48]){
+    await page.locator('#seek').evaluate((el,v)=>{el.value=String(v);el.dispatchEvent(new Event('input'))},t);
+    const vals=await page.evaluate(()=>({body:document.querySelector('#body').getAttribute('d'),head:document.querySelector('#head').getAttribute('transform'),fish:document.querySelector('#otherFish').lastElementChild.getAttribute('opacity')}));
+    assert(!/NaN|Infinity/.test(vals.body+vals.head));
+    if(t===48)assert.equal(vals.fish,'1');
+  }
+  assert.equal(dragonErrors.length,0,dragonErrors.join('\n'));
+  await page.setViewportSize({width:390,height:844});
+  await page.waitForTimeout(150);
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Dragon studio mobile overflow');
+  page.off('pageerror',collectDragonError);
+  console.log('DRAGON_DESIGN_GATE_PASS 27 choices, proportion adjustment, stages, replacement fish, mobile');
   let passed=0;
   for (const [width,height] of sizes) {
     for (const mode of ['focus','normal','explore']) {
