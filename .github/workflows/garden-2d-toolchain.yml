@@ -1,0 +1,50 @@
+name: Garden 2D toolchain
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - release/approved-2d-latest-20261208
+    paths:
+      - '.github/workflows/garden-2d-toolchain.yml'
+      - 'src/DragonReviewArt.jsx'
+      - 'src/KoiPond.jsx'
+      - 'package.json'
+      - 'package-lock.json'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Install 2D development tools in runner
+        run: npm install --no-save --package-lock=false --no-audit --no-fund gsap@3.13.0 pixi.js@8.9.2 playwright@1.56.1
+      - run: npm ls gsap pixi.js playwright --depth=0
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - name: Browser smoke test
+        run: |
+          npm run preview -- --host 127.0.0.1 --port 4173 &
+          node --input-type=module <<'JS'
+          import {chromium} from 'playwright';
+          const browser=await chromium.launch({headless:true});
+          try {
+            const page=await browser.newPage({viewport:{width:1440,height:900}});
+            const errors=[];
+            page.on('pageerror',e=>errors.push(String(e)));
+            await page.goto('http://127.0.0.1:4173/?dragon-review=1',{waitUntil:'networkidle'});
+            await page.locator('[data-longmen-gate]').waitFor();
+            await page.getByRole('button',{name:/Play transformation/}).click();
+            await page.locator('[data-review-dragon]').waitFor();
+            await page.waitForFunction(()=>Number(document.querySelector('[data-review-dragon]')?.getAttribute('data-dragon-elapsed'))>1000);
+            if(errors.length)throw new Error(errors.join('\n'));
+          } finally {await browser.close()}
+          JS
