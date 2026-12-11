@@ -27,9 +27,11 @@ jobs:
       matrix:
         engine: [chromium, webkit]
         device: [desktop, mobile]
+        theme: [light, dark]
     env:
       QA_ENGINE: ${{ matrix.engine }}
       QA_DEVICE: ${{ matrix.device }}
+      QA_THEME: ${{ matrix.theme }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -43,12 +45,12 @@ jobs:
       - run: npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.56.1
       - run: npx playwright install --with-deps ${{ matrix.engine }}
       - run: npm run build
-      - name: All eight V8 dragons in actual Explore, both themes
+      - name: All eight V8 dragons in actual Explore
         run: node tests/dragon-v8-playback.mjs
       - name: Upload actual animation evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: dragon-v8-${{ matrix.engine }}-${{ matrix.device }}
+          name: dragon-v8-${{ matrix.engine }}-${{ matrix.device }}-${{ matrix.theme }}
           path: review-evidence/dragon-v8/
           retention-days: 7
