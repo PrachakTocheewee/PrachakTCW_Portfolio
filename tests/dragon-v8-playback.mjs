@@ -48,15 +48,16 @@ try {
      await page.waitForFunction(id=>Number(document.querySelector('[data-dragon-v8="'+id+'"]')?.dataset.dragonElapsed)>7300,id,{timeout:90000});
      await pond.screenshot({path:evidence+'/'+theme+'-'+id+'-morph.png'});
      await stage('coil');
-     const body=v8.locator('[id$="-pose-body"] path').first();
+     const body=v8.locator('[id$="-pose-body"] path').first(); // path data only, not screen bounds
      const d=await body.getAttribute('d');
      await page.waitForTimeout(500);
      assert.notEqual(await body.getAttribute('d'),d,'dragon body did not deform');
      const frames=await v8.evaluate(el=>new Promise(resolve=>{const values=[];let start;function tick(t){start??=t;values.push(el.dataset.dragonElapsed);if(t-start<1800){requestAnimationFrame(tick);return}resolve({painted:new Set(values).size,seconds:(t-start)/1000})}requestAnimationFrame(tick)}));
-     console.log('V8 pacing',theme,id,JSON.stringify(frames));assert.ok(frames.painted>=10,'V8 geometry stalled');
+     console.log('V8 pacing',theme,id,JSON.stringify({...frames,fps:frames.painted/frames.seconds,target:mobile?24:30}));assert.ok(frames.painted>=10,'V8 geometry stalled');
+     const head=await v8.evaluate(el=>{const h=el.querySelector('[id$="-approved-head"]');return h?.transform.baseVal.consolidate()?.matrix.d});assert.ok(Number.isFinite(head)&&head>0,'dragon head turned upside-down');
      await pond.screenshot({path:evidence+'/'+theme+'-'+id+'-coil.png'});
-     const bounds=await v8.evaluate(el=>{const body=el.querySelector('[id$="-pose-body"] path'),svg=el.ownerSVGElement;if(!body||!svg)return null;const b=body.getBoundingClientRect(),v=svg.getBoundingClientRect();return {left:b.left-v.left,right:v.right-b.right,top:b.top-v.top,bottom:v.bottom-b.bottom,width:b.width,height:b.height}});
-     assert.ok(bounds&&bounds.width>0&&bounds.height>0&&Math.min(bounds.left,bounds.right,bounds.top,bounds.bottom)>=-3,'body clipped during coil '+JSON.stringify(bounds));
+     const bounds=await v8.evaluate(el=>{const art=el.querySelector('[data-v8-art]'),silhouette=el.querySelector('[id$="-pose-body"] path'),svg=el.ownerSVGElement;if(!art||!silhouette||!svg)return null;const m=art.getScreenCTM(),b=silhouette.getBBox(),v=svg.getBoundingClientRect();if(!m)return null;const corners=[[b.x,b.y],[b.x+b.width,b.y],[b.x,b.y+b.height],[b.x+b.width,b.y+b.height]].map(([x,y])=>{const p=svg.createSVGPoint();p.x=x;p.y=y;return p.matrixTransform(m)});const l=Math.min(...corners.map(p=>p.x)),r=Math.max(...corners.map(p=>p.x)),t=Math.min(...corners.map(p=>p.y)),bottom=Math.max(...corners.map(p=>p.y));const visible=el.querySelector('[data-v8-visible-body]')||art,painted=visible.getBoundingClientRect();return {left:l-v.left,right:v.right-r,top:t-v.top,bottom:v.bottom-bottom,width:r-l,height:bottom-t,paintedWidth:painted.width,paintedHeight:painted.height}});
+     assert.ok(bounds&&bounds.width>0&&bounds.height>0&&bounds.paintedWidth>0&&bounds.paintedHeight>0&&Math.min(bounds.left,bounds.right,bounds.top,bounds.bottom)>=-3,'body clipped during coil '+JSON.stringify(bounds));
      const water=pond.locator('[data-flow-tier]').first(),w=await water.getAttribute('transform');await page.waitForTimeout(350);assert.notEqual(await water.getAttribute('transform'),w,'waterfall frozen during transformation');
      await stage('flight');await stage('exit');await v8.waitFor({state:'detached',timeout:90000});
      assert.equal(await fish.count(),count);assert.equal(await gate.isEnabled(),true);
