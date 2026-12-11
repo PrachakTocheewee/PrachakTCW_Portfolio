@@ -71,6 +71,36 @@ try {
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Dragon studio mobile overflow');
   page.off('pageerror',collectDragonError);
   console.log('DRAGON_DESIGN_GATE_PASS 38 choices, proportion adjustment, stages, replacement fish, mobile');
+  // Real garden comparison uses the original KoiPond, not a mock backdrop.
+  await page.setViewportSize({width:1440,height:900});
+  const bodyErrors=[];const recordBodyError=e=>bodyErrors.push(e.message);
+  page.on('pageerror',recordBodyError);
+  await page.goto('http://127.0.0.1:4179/?dragon-review=2',{waitUntil:'domcontentloaded'});
+  await page.locator('#koi-garden svg [data-f-body-art]').waitFor({state:'visible'});
+  assert.equal(await page.locator('#koi-garden [data-cascade-impact]').count(),1);
+  assert.equal(await page.locator('.body-review-grid button').count(),3);
+  assert.equal(await page.locator('.horn-review-grid button').count(),4);
+  for(const b of ['B1','B2','B3']){
+    await page.locator('.body-review-grid button').filter({hasText:b}).click();
+    assert.equal(await page.locator('.body-review-grid button[aria-pressed=true]').count(),1);
+    assert.equal(await page.locator('#koi-garden [data-f-body-art]').count(),1);
+  }
+  for(const h of ['H0','H1','H2','H3']){
+    await page.locator('.horn-review-grid button').filter({hasText:h}).click();
+    assert.equal(await page.locator('.horn-review-grid button[aria-pressed=true]').count(),1);
+  }
+  await page.getByLabel('สีมังกร',{exact:true}).selectOption('jade');
+  await page.getByLabel('ความเข้มออร่า').evaluate(el=>{Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,'0');el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))});
+  await page.getByRole('button',{name:'กลางคืน',exact:true}).click();
+  assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
+  await page.getByRole('button',{name:'Play transformation · Storm Fang F',exact:true}).click();
+  await page.locator('#koi-garden [data-f-flight]').waitFor({state:'visible'});
+  assert.equal(bodyErrors.length,0,bodyErrors.join('\n'));
+  await page.setViewportSize({width:390,height:844});
+  await page.waitForTimeout(150);
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Real garden comparison mobile overflow');
+  page.off('pageerror',recordBodyError);
+  console.log('REAL_GARDEN_BODY_GATE_PASS 3 bodies, 4 antlers, actual pond, color, night mode, flight start, mobile');
   let passed=0;
   for (const [width,height] of sizes) {
     for (const mode of ['focus','normal','explore']) {
