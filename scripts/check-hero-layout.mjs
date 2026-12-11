@@ -80,10 +80,22 @@ try {
   assert.equal(await page.locator('#koi-garden [data-cascade-impact]').count(),1);
   assert.equal(await page.locator('.body-review-grid button').count(),3);
   assert.equal(await page.locator('.horn-review-grid button').count(),4);
+  const checkPondArt=()=>page.evaluate(()=>{
+    const svg=document.querySelector('#koi-garden svg'),art=svg.querySelector('[data-f-body-art]'),inv=svg.getCTM().inverse();let maximum=0,count=0;
+    for(const el of art.querySelectorAll('path,circle,ellipse')){
+      if(el.closest('defs,[data-f-aura]'))continue;
+      let visible=true;for(let p=el;p&&p!==art;p=p.parentElement){if(Number(p.getAttribute('opacity')??1)<.015){visible=false;break}}
+      if(!visible||typeof el.getTotalLength!=='function')continue;
+      const len=el.getTotalLength(),m=inv.multiply(el.getCTM()),n=Math.min(40,Math.max(5,Math.ceil(len/7)));
+      for(let i=0;i<=n;i++){const q=el.getPointAtLength(len*i/n),v=new DOMPoint(q.x,q.y).matrixTransform(m);maximum=Math.max(maximum,Math.hypot((v.x-400)/347,(v.y-184)/146));count++}
+    }
+    return {maximum,count,neck:!!art.querySelector('[data-neck-flow]'),tail:!!art.querySelector('[data-tail-flow]')};
+  });
   for(const b of ['B1','B2','B3']){
     await page.locator('.body-review-grid button').filter({hasText:b}).click();
     assert.equal(await page.locator('.body-review-grid button[aria-pressed=true]').count(),1);
     assert.equal(await page.locator('#koi-garden [data-f-body-art]').count(),1);
+    const bounds=await checkPondArt();assert(bounds.count>100&&bounds.neck&&bounds.tail&&bounds.maximum<=1.015,'Coiled '+b+' extends outside pond: '+JSON.stringify(bounds));
   }
   for(const h of ['H0','H1','H2','H3']){
     await page.locator('.horn-review-grid button').filter({hasText:h}).click();
@@ -95,6 +107,12 @@ try {
   assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
   await page.getByRole('button',{name:'Play transformation · Storm Fang F',exact:true}).click();
   await page.locator('#koi-garden [data-f-flight]').waitFor({state:'visible'});
+  await page.locator('#koi-garden [data-stage=morph]').waitFor({state:'visible',timeout:18000});
+  await page.waitForFunction(()=>Number(document.querySelector('#koi-garden [data-f-body-art]')?.dataset.morph)>.88,{},{timeout:18000});
+  const morphBounds=await checkPondArt();assert(morphBounds.count>100&&morphBounds.maximum<=1.015,'Morph crosses pond edge: '+JSON.stringify(morphBounds));
+  console.log('POND_COIL_GATE_PASS 3 body poses and late morph, connected neck and tail, geometry sampled within pond');
+  await page.locator('#koi-garden [data-stage=rise]').waitFor({state:'visible',timeout:12000});
+
   assert.equal(bodyErrors.length,0,bodyErrors.join('\n'));
   await page.setViewportSize({width:390,height:844});
   await page.waitForTimeout(150);
