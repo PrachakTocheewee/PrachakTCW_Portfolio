@@ -56,13 +56,25 @@ try {
      console.log('V8 pacing (informational only)',theme,id,JSON.stringify({...frames,fps:frames.painted/frames.seconds}));assert.ok(frames.painted>1,'V8 animation did not advance');
      const head=await v8.evaluate(el=>{const h=el.querySelector('[id$="-approved-head"]');return h?.transform.baseVal.consolidate()?.matrix.d});assert.ok(Number.isFinite(head)&&head>0,'dragon head turned upside-down');
      await pond.screenshot({path:evidence+'/'+theme+'-'+id+'-coil.png'});
-     const bounds=await v8.evaluate(el=>{const art=el.querySelector('[data-v8-art]'),silhouette=el.querySelector('[id$="-pose-body"] path'),svg=el.ownerSVGElement;if(!art||!silhouette||!svg)return null;const m=art.getScreenCTM(),b=silhouette.getBBox(),v=svg.getBoundingClientRect();if(!m)return null;const corners=[[b.x,b.y],[b.x+b.width,b.y],[b.x,b.y+b.height],[b.x+b.width,b.y+b.height]].map(([x,y])=>{const p=svg.createSVGPoint();p.x=x;p.y=y;return p.matrixTransform(m)});const l=Math.min(...corners.map(p=>p.x)),r=Math.max(...corners.map(p=>p.x)),t=Math.min(...corners.map(p=>p.y)),bottom=Math.max(...corners.map(p=>p.y));const visible=el.querySelector('[data-v8-visible-body]')||art,painted=visible.getBoundingClientRect();return {left:l-v.left,right:v.right-r,top:t-v.top,bottom:v.bottom-bottom,width:r-l,height:bottom-t,paintedWidth:painted.width,paintedHeight:painted.height}});
-     assert.ok(bounds&&bounds.width>0&&bounds.height>0&&bounds.paintedWidth>0&&bounds.paintedHeight>0&&Math.min(bounds.left,bounds.right,bounds.top,bounds.bottom)>=-3,'body clipped during coil '+JSON.stringify(bounds));
+     // A clipPath is not a rendered element: Chromium may return a zero client rect.
+     // Project the live, absolute outline coordinates through the actual art matrix instead.
+     const bounds=await v8.evaluate(el=>{
+       const art=el.querySelector('[data-v8-art]'),silhouette=el.querySelector('[id$="-pose-body"] path'),svg=el.ownerSVGElement,head=el.querySelector('[id$="-approved-head"]');
+       if(!art||!silhouette||!svg||!head)return null;
+       const m=art.getScreenCTM(),v=svg.getBoundingClientRect(),values=(silhouette.getAttribute('d')||'').match(/[-+]?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?/g)?.map(Number);
+       if(!m||!values||values.length<4||values.length%2)return null;
+       let l=Infinity,r=-Infinity,t=Infinity,bottom=-Infinity;
+       for(let i=0;i<values.length;i+=2){const x=values[i],y=values[i+1],px=m.a*x+m.c*y+m.e,py=m.b*x+m.d*y+m.f;l=Math.min(l,px);r=Math.max(r,px);t=Math.min(t,py);bottom=Math.max(bottom,py)}
+       const painted=head.getBoundingClientRect();
+       return {left:l-v.left,right:v.right-r,top:t-v.top,bottom:v.bottom-bottom,width:r-l,height:bottom-t,headWidth:painted.width,headHeight:painted.height,points:values.length/2};
+     });
+     assert.ok(bounds&&bounds.points===642&&bounds.width>0&&bounds.height>0&&bounds.headWidth>0&&bounds.headHeight>0&&Math.min(bounds.left,bounds.right,bounds.top,bounds.bottom)>=-3,'body clipped during coil '+JSON.stringify(bounds));
      const water=pond.locator('[data-flow-tier]').first(),w=await water.getAttribute('transform');await page.waitForTimeout(350);assert.notEqual(await water.getAttribute('transform'),w,'waterfall frozen during transformation');
      await stage('flight');await stage('exit');await v8.waitFor({state:'detached',timeout:90000});
      assert.equal(await fish.count(),count);assert.equal(await gate.isEnabled(),true);
      await page.waitForFunction(count=>{const nodes=[...document.querySelectorAll('#koi-garden .koi-swimmer')];return nodes.length===count&&nodes.every(n=>Number(getComputedStyle(n).opacity)>.98)},count,{timeout:10000});
      assert.equal(await pond.locator('.v8-new-fish').count(),1,'replacement koi not created');
+     const arrived=pond.locator('.v8-new-fish');const startPose=await arrived.getAttribute('transform');await page.waitForTimeout(500);assert.notEqual(await arrived.getAttribute('transform'),startPose,'replacement koi not swimming');
      assert.deepEqual(errors,[]);console.log('V8 PASS',theme,id);
     }catch(e){failures.push(theme+' '+id+': '+e.message);console.error('V8 FAIL',theme,id,e);await page.screenshot({path:evidence+'/'+theme+'-'+id+'-failure.png'}).catch(()=>{});}
   }catch(e){failures.push(theme+' '+id+' setup: '+e.message);console.error('V8 SESSION FAIL',theme,id,e)}finally{await context.close().catch(()=>{});await browser.close().catch(()=>{});browser=null;}
