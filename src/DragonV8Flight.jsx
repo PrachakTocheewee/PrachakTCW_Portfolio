@@ -38,25 +38,28 @@ function prepare(svg,uid){
  }
  // Batch neighboring scale/detail paths without reordering the painted artwork.
  const batches=[];for(const entry of rigidEntries){const i=Math.min(n-1,Math.round(entry.i/4)*4),last=batches.at(-1);if(last&&last.i===i&&last.el.parentNode===entry.el.parentNode&&last.el.nextElementSibling===entry.el){last.el.append(entry.el)}else{const group=document.createElementNS(NS,'g');entry.el.parentNode.insertBefore(group,entry.el);group.append(entry.el);batches.push({el:group,i})}}
- for(const entry of pathEntries){entry.b=entry.b.map(([i,x,y])=>{const phase=-i*.052-Math.abs(x)*.028,amp=Math.min(18,Math.hypot(x,y)*.18);return [i,x,y,Math.sin(phase)*amp,Math.cos(phase)*amp]})}
+ for(const entry of pathEntries){entry.b=entry.b.map(([i,x,y])=>{const phase=-i*.052-Math.abs(x)*.033,amp=Math.min(entry.flow===2?28:21,Math.hypot(x,y)*(entry.flow===2?.24:.19));return [i,x,y,Math.sin(phase)*amp,Math.cos(phase)*amp]})}
  const idmap={};svg.querySelectorAll('[id]').forEach(el=>{idmap[el.id]=uid+'-'+el.id;el.id=idmap[el.id]});svg.querySelectorAll('*').forEach(el=>{for(const at of [...el.attributes]){let v=at.value.replace(/url\(#([^)]*)\)/g,(_,id)=>'url(#'+(idmap[id]||id)+')');if(v!==at.value)el.setAttribute(at.name,v)}});
  const g=document.createElementNS(NS,'g');g.setAttribute('data-v8-art','');g.setAttribute('opacity','0');while(svg.firstChild)g.append(svg.firstChild);return{g,n,length,head,mane,hs,locks,whiskers,pathEntries,rigidEntries:batches,circleEntries,gradientEntries,spine,axes,joints,tailGroup,crestGroup};
 }
 function paint(rig,tr,t,special){
  const {n,length,head,mane,hs,locks,whiskers,pathEntries,rigidEntries,circleEntries,gradientEntries,spine,axes,joints,tailGroup,crestGroup}=rig,m=smooth((t-5.6)/5.5),factor=special?.57:.51,dist=position(tr,t),bodyLength=mix(36,Math.min(length*factor,special?630:540),m),width=mix(.24,special?1:1.10,m);
- const pts=Array.from({length:n},(_,i)=>{const u=i/(n-1),v=dist-bodyLength*u,q=tr.at(v),a=tr.at(v-2),b=tr.at(v+2),ax=unit(b[0]-a[0],b[1]-a[1]),w=(Math.sin(u*12-t*2.6)*8+Math.sin(u*23-t*3.6)*2.5)*Math.sin(Math.PI*u)*m;return [(q[0]-ax[1]*w)/factor,(q[1]+ax[0]*w)/factor]});
+ // Traveling waves grow toward the tail and relax during the climb; no rigid translation.
+ const lift=smooth((t-24)/4),show=smooth((t-10)/3)*(1-lift),cadence=t*2.45+lift*.65,pts=Array.from({length:n},(_,i)=>{const u=i/(n-1),v=dist-bodyLength*u,q=tr.at(v),a=tr.at(v-4),b=tr.at(v+4),ax=unit(b[0]-a[0],b[1]-a[1]),envelope=Math.sin(Math.PI*u*.88)*m*(.65+.35*u),w=(Math.sin(u*12-cadence)*(9+5*show)+Math.sin(u*22-t*3.1)*2.3)*envelope;return [(q[0]-ax[1]*w)/factor,(q[1]+ax[0]*w)/factor]});
  const frames=pts.map((p,i)=>{const a=pts[Math.max(0,i-1)],b=pts[Math.min(n-1,i+1)];return unit(b[0]-a[0],b[1]-a[1])});
  const matrices=new Map();for(const {el,i} of rigidEntries){let matrix=matrices.get(i);if(!matrix){const a=frames[i],o=axes[i],q=spine[i],p=pts[i],aa=(a[0]*o[0]+a[1]*o[1])*width,bb=(a[1]*o[0]-a[0]*o[1])*width,cc=-bb;matrix='matrix('+[aa,bb,cc,aa,p[0]-aa*q[0]-cc*q[1],p[1]-bb*q[0]-aa*q[1]].map(v=>Math.round(v*1000)/1000).join(' ')+')';matrices.set(i,matrix)}el.setAttribute('transform',matrix)}
- const limbAngles=frames.map((_,i)=>{const v=Math.sin(t*2.8-i*.038)*.14*m;return [Math.cos(v),Math.sin(v)]});
- const waveSin=Math.sin(t*3.4)*m,waveCos=Math.cos(t*3.4)*m;
- const map=(b,flow=0)=>{const [i,x0,y0]=b,p=pts[i],a=frames[i];let x=x0,y=y0;if(flow===3){const [co,si]=limbAngles[i];x=x0*co-y0*si;y=x0*si+y0*co}else if(flow)y+=waveSin*b[4]+waveCos*b[3];return [fmt(p[0]+(x*a[0]-y*a[1])*width),fmt(p[1]+(x*a[1]+y*a[0])*width)]};
+ const limbAngles=frames.map((_,i)=>{const v=(Math.sin(t*2.25-i*.042)*(.19+.07*show)-.11*lift)*m;return [Math.cos(v),Math.sin(v)]});
+ const waveSin=Math.sin(t*3.15)*m,waveCos=Math.cos(t*3.15)*m,tailSin=Math.sin(t*2.55-.8)*m,tailCos=Math.cos(t*2.55-.8)*m;
+ const map=(b,flow=0)=>{const [i,x0,y0]=b,p=pts[i],a=frames[i];let x=x0,y=y0;if(flow===3){const [co,si]=limbAngles[i];x=x0*co-y0*si;y=x0*si+y0*co}else if(flow)y+=(flow===2?tailSin:waveSin)*b[4]+(flow===2?tailCos:waveCos)*b[3];return [fmt(p[0]+(x*a[0]-y*a[1])*width),fmt(p[1]+(x*a[1]+y*a[0])*width)]};
  for(const entry of pathEntries){const {el,parts,b,flow}=entry;let d=parts[0];for(let i=0;i<b.length;i++){const [x,y]=map(b[i],flow);d+=x+(parts[i*2+1]||' ')+y+(parts[i*2+2]||' ')}if(d!==entry.lastD){el.setAttribute('d',d);entry.lastD=d}}
  for(const {el,b} of circleEntries){const [x,y]=map(b);el.setAttribute('cx',x);el.setAttribute('cy',y)}
  for(const {el,a,b} of gradientEntries){const [x,y]=map(a),[xx,yy]=map(b);el.setAttribute('x1',x);el.setAttribute('y1',y);el.setAttribute('x2',xx);el.setAttribute('y2',yy)}
- const p=pts[0],before=tr.at(dist-13),after=tr.at(dist+13),heading=unit(after[0]-before[0],after[1]-before[1]),angle=Math.atan2(heading[1],heading[0])*180/Math.PI,sc=hs*width;
+ const p=pts[0],before=tr.at(dist-19),after=tr.at(dist+19),heading=unit(after[0]-before[0],after[1]-before[1]),angle=Math.atan2(heading[1],heading[0])*180/Math.PI,sc=hs*width;
  // Keep the crown above the jaw. At left/right turns use a brief, eased three-quarter view instead of spinning the face upside-down.
- const face=heading[0]<0?-1:1,turn=smooth(Math.abs(heading[0])/.32),tilt=clamp(Math.atan2(heading[1],Math.abs(heading[0]))*180/Math.PI,-75,75)+Math.sin(t*1.25)*4*m,faceX=sc*heading[0]/Math.max(.24,Math.abs(heading[0])),transform='translate('+p.join(' ')+') rotate('+(face*tilt)+') scale('+faceX+' '+sc+')';head.setAttribute('transform',transform);mane.setAttribute('transform',transform);
- locks.forEach(({el,base},i)=>el.setAttribute('transform','rotate('+(Math.sin(t*3-i*.36)*8+Math.sin(t*1.7-i*.21)*4)*m+' -19 '+(-22+i*5)+') '+base));whiskers.forEach(({el,base},i)=>el.setAttribute('transform','rotate('+(Math.sin(t*3.5-i*.8)*7+Math.sin(t*1.6-i*.4)*3)*m+' 55 0) '+base));
+ const face=heading[0]<0?-1:1,turn=smooth(Math.abs(heading[0])/.32),tilt=clamp(Math.atan2(heading[1],Math.abs(heading[0]))*180/Math.PI,-75,75)+Math.sin(t*1.25)*4*m,faceX=sc*heading[0]/Math.max(.16,Math.abs(heading[0])),transform='translate('+p.join(' ')+') rotate('+(face*tilt)+') scale('+faceX+' '+sc+')';head.setAttribute('transform',transform);mane.setAttribute('transform',transform);
+ const past=tr.at(dist-31),bend=clamp((heading[0]*(p[1]*factor-past[1])-heading[1]*(p[0]*factor-past[0]))/22,-1,1);
+ locks.forEach(({el,base},i)=>{const lag=i*.29,angle=(Math.sin(t*2.65-lag)*10+Math.sin(t*1.4-lag*.62)*5+bend*(5+i%5))*m;el.setAttribute('transform','rotate('+angle+' -19 '+(-22+i*5)+') '+base)});
+ whiskers.forEach(({el,base},i)=>{const a=(Math.sin(t*2.85-i*.9)*10+Math.sin(t*1.4-i*.5)*4+bend*8)*m;el.setAttribute('transform','rotate('+a+' 55 0) '+base)});
  joints.forEach(({el,opacity},i)=>el.setAttribute('opacity',opacity*smooth((t-7-i*.26)/1.9)));tailGroup?.setAttribute('opacity',smooth((t-8.2)/2.2));crestGroup?.setAttribute('opacity',smooth((t-6.6)/2.2));mane.setAttribute('opacity',smooth((t-6.0)/1.6));
  rig.g.setAttribute('transform','scale('+factor+')');rig.g.setAttribute('opacity',smooth((t-5.55)/.55)*(1-smooth((t-34)/5)));
  return{m,dist,p:tr.at(dist),angle,trail:pts.filter((_,i)=>i%16===0||i===n-1).map(p=>[fmt(p[0]*factor),fmt(p[1]*factor)])};
