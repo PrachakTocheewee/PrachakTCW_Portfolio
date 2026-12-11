@@ -80,6 +80,13 @@ try {
   assert.equal(await page.locator('#koi-garden [data-cascade-impact]').count(),1);
   assert.equal(await page.locator('.body-review-grid button').count(),3);
   assert.equal(await page.locator('.horn-review-grid button').count(),4);
+  assert.equal(await page.locator('#koi-garden [data-jade-head]').count(),1);
+  assert.equal(await page.locator('#koi-garden [data-crest-flow]').count(),1);
+  await page.getByLabel('รูปทรงหัว',{exact:true}).selectOption('fang');
+  assert.equal(await page.locator('#koi-garden [data-jade-head]').count(),0);
+  await page.getByLabel('รูปทรงหัว',{exact:true}).selectOption('jade');
+  assert.equal(await page.locator('#koi-garden [data-jade-head]').count(),1);
+  console.log('JADE_HEAD_GATE_PASS original F retained, new head and flowing crest rendered');
   const checkPondArt=()=>page.evaluate(()=>{
     const svg=document.querySelector('#koi-garden svg'),art=svg.querySelector('[data-f-body-art]'),inv=svg.getCTM().inverse();let maximum=0,count=0;
     for(const el of art.querySelectorAll('path,circle,ellipse')){
