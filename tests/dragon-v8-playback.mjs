@@ -46,16 +46,25 @@ try {
      const stage=async name=>page.waitForFunction(({id,name})=>document.querySelector('[data-dragon-v8="'+id+'"]')?.dataset.stage===name,{id,name},{timeout:90000});
      await stage('upstream');await stage('gate');await stage('morph');
      await page.waitForFunction(id=>Number(document.querySelector('[data-dragon-v8="'+id+'"]')?.dataset.dragonElapsed)>7300,id,{timeout:90000});
-     await pond.screenshot({path:evidence+'/'+theme+'-'+id+'-morph.png'});
+     await page.screenshot({path:evidence+'/'+theme+'-'+id+'-morph.png'});
      await stage('coil');
+     // Sample live waterfall and body together before taking screenshots, which
+     // can trigger viewport scroll/repaint on mobile WebKit.
+     const waterfall=await page.evaluate(()=>new Promise(resolve=>{
+       const start=performance.now(),initial=[...document.querySelectorAll('#koi-garden [data-flow-tier]')].map(e=>e.getAttribute('transform'));
+       const sample=()=>{const elements=[...document.querySelectorAll('#koi-garden [data-flow-tier]')],current=elements.map(e=>e.getAttribute('transform')),active=!!document.querySelector('#koi-garden [data-dragon-v8]');
+       if(initial.length===3&&current.length===3&&current.every((v,i)=>v!==initial[i])&&active)return resolve({ok:true,initial,current});
+       if(performance.now()-start>3000)return resolve({ok:false,initial,current,active});requestAnimationFrame(sample)};requestAnimationFrame(sample)
+     }));
+     assert.ok(waterfall.ok,'waterfall not moving while dragon active: '+JSON.stringify(waterfall));
      const body=v8.locator('[id$="-pose-body"] path').first(); // path data only, not screen bounds
      const d=await body.getAttribute('d');
      await page.waitForTimeout(500);
      assert.notEqual(await body.getAttribute('d'),d,'dragon body did not deform');
      const frames=await v8.evaluate(el=>new Promise(resolve=>{const values=[];let start;function tick(t){start??=t;values.push(el.dataset.dragonElapsed);if(t-start<1800){requestAnimationFrame(tick);return}resolve({painted:new Set(values).size,seconds:(t-start)/1000})}requestAnimationFrame(tick)}));
      console.log('V8 pacing (informational only)',theme,id,JSON.stringify({...frames,fps:frames.painted/frames.seconds}));assert.ok(frames.painted>1,'V8 animation did not advance');
-     const head=await v8.evaluate(el=>{const h=el.querySelector('[id$="-approved-head"]');return h?.transform.baseVal.consolidate()?.matrix.d});assert.ok(Number.isFinite(head)&&head>0,'dragon head turned upside-down');
-     await pond.screenshot({path:evidence+'/'+theme+'-'+id+'-coil.png'});
+     const head=await v8.evaluate(el=>{const h=el.querySelector('[id$="-approved-head"]');return h?.getCTM()?.d});assert.ok(Number.isFinite(head)&&head>0,'dragon head turned upside-down');
+     await page.screenshot({path:evidence+'/'+theme+'-'+id+'-coil.png'});
      // A clipPath is not a rendered element: Chromium may return a zero client rect.
      // Project the live, absolute outline coordinates through the actual art matrix instead.
      const bounds=await v8.evaluate(el=>{
@@ -69,7 +78,7 @@ try {
        return {left:l-v.left,right:v.right-r,top:t-v.top,bottom:v.bottom-bottom,width:r-l,height:bottom-t,headWidth:painted.width,headHeight:painted.height,points:values.length/2};
      });
      assert.ok(bounds&&bounds.points===642&&bounds.width>0&&bounds.height>0&&bounds.headWidth>0&&bounds.headHeight>0&&Math.min(bounds.left,bounds.right,bounds.top,bounds.bottom)>=-3,'body clipped during coil '+JSON.stringify(bounds));
-     const water=pond.locator('[data-flow-tier]').first(),w=await water.getAttribute('transform');await page.waitForTimeout(350);assert.notEqual(await water.getAttribute('transform'),w,'waterfall frozen during transformation');
+
      await stage('flight');await stage('exit');await v8.waitFor({state:'detached',timeout:90000});
      assert.equal(await fish.count(),count);assert.equal(await gate.isEnabled(),true);
      await page.waitForFunction(count=>{const nodes=[...document.querySelectorAll('#koi-garden .koi-swimmer')];return nodes.length===count&&nodes.every(n=>Number(getComputedStyle(n).opacity)>.98)},count,{timeout:10000});
