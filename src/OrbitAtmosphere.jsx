@@ -15,7 +15,7 @@ const groups=constellationGroups.map(([name,points,edges],i)=>{
 const clouds=Array.from({length:52},(_,i)=>({...polar(1.65*Math.sqrt(rand()),TAU*rand()),size:.10+rand()*.16,alpha:.3+rand()*.5,angle:(rand()-.5)*.32,phase:rand()*TAU,variant:i%4}));
 function fivePoint(c,x,y,r,color,alpha){
  c.save();c.translate(x,y);c.globalAlpha=alpha;c.fillStyle=color;
- c.shadowColor=color;c.shadowBlur=4;c.beginPath();
+ c.beginPath();
  for(let j=0;j<10;j++){const a=-Math.PI/2+j*Math.PI/5,k=j%2?r*.43:r;const xx=Math.cos(a)*k,yy=Math.sin(a)*k;if(j===0)c.moveTo(xx,yy);else c.lineTo(xx,yy)}
  c.closePath();c.fill();c.restore();
 }
@@ -35,16 +35,18 @@ export function OrbitAtmosphere({night,active,paused,saver,maximum}){
  const canvas=useRef(null);
  useEffect(()=>{
   if(!active)return;const el=canvas.current,c=el?.getContext('2d');if(!c)return;
-  let w=0,h=0,d=1,diagonal=1,frame=0,last=0,elapsed=0,prev=0,sprites=[],season='';
+  let w=0,h=0,d=1,diagonal=1,frame=0,last=0,elapsed=0,prev=0,sprites=[],season='',lastStaticKey='';
   const resize=()=>{w=el.clientWidth;h=el.clientHeight;if(!w||!h)return;d=Math.min(devicePixelRatio||1,saver?1:1.5);diagonal=Math.hypot(w,h);el.width=Math.round(w*d);el.height=Math.round(h*d);draw(performance.now(),true)};
   const draw=(now,force=false)=>{
    if(!w||!h)return;
-   if(!force&&now-last<(saver?120:45))return;last=now;
+   if(!force&&now-last<(paused?200:saver?120:45))return;last=now;
    const root=document.documentElement,style=root.style,orbit=root.dataset.skyOrbit==='enabled';
    const roll=orbit?(parseFloat(style.getPropertyValue('--sky-orbit-roll'))||0)*rad:0,tilt=orbit?(parseFloat(style.getPropertyValue('--sky-orbit-tilt'))||0)*rad:0;
    const anchor=document.querySelector(night?'.sky-scene .moon':'.sky-scene .sun'),box=anchor?.getBoundingClientRect();
    const visible=box&&box.width>0&&box.height>0;
    const px=visible?box.left+box.width/2:w*.78,py=visible?box.top+box.height/2:h*.23;
+   const staticKey=[w,h,roll,tilt,px.toFixed(1),py.toFixed(1),root.dataset.season].join('|');
+   if(paused&&!force&&lastStaticKey===staticKey)return;lastStaticKey=staticKey;
    const cos=Math.cos(roll),sin=Math.sin(roll),depth=Math.cos(tilt);
    const project=(x,y)=>[px+diagonal*(x*cos-y*sin),py+diagonal*(x*sin+y*cos)*depth];
    c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,w,h);
