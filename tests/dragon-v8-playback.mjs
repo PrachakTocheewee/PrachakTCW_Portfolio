@@ -10,20 +10,23 @@ await mkdir(evidence,{recursive:true});
 const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port','4173','--strictPort'],{stdio:'inherit'});
 const base='http://127.0.0.1:4173';
 const ids=['kohaku','sanke','shiro','asagi','butterfly','platinum','gold','silver'];
+const themes=process.env.QA_THEME?[process.env.QA_THEME]:['light','dark'];
+assert.ok(themes.every(t=>['light','dark'].includes(t)),'Invalid QA_THEME');
 const failures=[];
 let browser;
 try {
  let online=false;
  for(let i=0;i<50;i++){try{if((await fetch(base)).ok){online=true;break}}catch{}await new Promise(r=>setTimeout(r,200))}
  assert.ok(online,'preview did not start');
- for(const theme of ['light','dark'])for(const id of ids){
+ for(const theme of themes)for(const id of ids){
   // Isolate each playback so a WebKit crash cannot stop the remaining variants.
   browser=await engine.launch({headless:true});
-  const context=await browser.newContext({viewport,hasTouch:mobile,deviceScaleFactor:1,reducedMotion:'no-preference',timezoneId:'Asia/Bangkok',recordVideo:{dir:evidence,size:mobile?{width:390,height:844}:{width:960,height:600}}});
+  const context=await browser.newContext({viewport,hasTouch:mobile,deviceScaleFactor:1,reducedMotion:'no-preference',timezoneId:'Asia/Bangkok',recordVideo:{dir:evidence,size:mobile?{width:320,height:692}:{width:960,height:600}}});
+  browser.on('disconnected',()=>console.log('V8 browser disconnected',theme,id));
   try{
    await context.addInitScript(()=>{localStorage.setItem('portfolio-experience-v2','focus');localStorage.setItem('garden-motion','on');localStorage.setItem('garden-performance-v1','balanced')});
    const page=await context.newPage();page.setDefaultTimeout(15000);
-   const errors=[];page.on('pageerror',e=>errors.push(String(e)));page.on('crash',()=>errors.push('page crashed'));
+   const errors=[];page.on('pageerror',e=>errors.push(String(e)));page.on('crash',()=>{errors.push('page crashed');console.error('V8 PAGE CRASH',theme,id)});page.on('close',()=>console.log('V8 page closed',theme,id));
    // Fix only Date, not timers or animation frames. Test actual theme rendering independently of the calendar UI.
    await page.clock.setFixedTime(new Date('2026-12-25T'+(theme==='light'?'12:30':'20:30')+':00+07:00'));
    await page.goto(base,{waitUntil:'domcontentloaded'});
@@ -54,7 +57,7 @@ try {
      await gate.click();await pond.scrollIntoViewIfNeeded();
      const v8=pond.locator('[data-dragon-v8="'+id+'"]');
      await v8.waitFor({state:'attached',timeout:30000});
-     const stage=async name=>page.waitForFunction(({id,name})=>document.querySelector('[data-dragon-v8="'+id+'"]')?.dataset.stage===name,{id,name},{timeout:90000});
+     const stage=async name=>{console.log('V8 awaiting stage',theme,id,name);await page.waitForFunction(({id,name})=>document.querySelector('[data-dragon-v8="'+id+'"]')?.dataset.stage===name,{id,name},{timeout:90000})};
      await stage('upstream');await stage('gate');await stage('morph');
      await page.waitForFunction(id=>Number(document.querySelector('[data-dragon-v8="'+id+'"]')?.dataset.dragonElapsed)>7300,id,{timeout:90000});
      await page.screenshot({path:evidence+'/'+theme+'-'+id+'-morph.png'});
