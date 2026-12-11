@@ -17,7 +17,7 @@ function prepare(svg,uid){
  if(n!==321)throw Error('Unexpected V8 body geometry '+n);
  const spine=Array.from({length:n},(_,i)=>[(outline[2*i]+outline[outline.length-2-2*i])/2,(outline[2*i+1]+outline[outline.length-1-2*i])/2]);
  const axes=spine.map((q,i)=>unit(spine[Math.min(n-1,i+1)][0]-spine[Math.max(0,i-1)][0],spine[Math.min(n-1,i+1)][1]-spine[Math.max(0,i-1)][1]));
- const length=spine.reduce((v,q,i)=>i?v+Math.hypot(q[0]-spine[i-1][0],q[1]-spine[i-1][1]):0, head=svg.querySelector('#approved-head'),mane=svg.querySelector('#neck-mane');
+ const length=spine.reduce((v,q,i)=>i?v+Math.hypot(q[0]-spine[i-1][0],q[1]-spine[i-1][1]):0,0), head=svg.querySelector('#approved-head'),mane=svg.querySelector('#neck-mane');
  const scale=el=>{let p=el;while(p&&p!==svg){const t=p.getAttribute('transform')||'';if(t.startsWith('scale('))return Math.abs(nums(t)[0]);if(t.includes('scale('))return Math.abs(nums(t).at(-1));p=p.parentElement}return .73};
  const hs=scale(head);svg.append(mane,head);mane.removeAttribute('transform');head.removeAttribute('transform');
  const aura=svg.querySelector('#aura');aura?.remove();
@@ -25,7 +25,7 @@ function prepare(svg,uid){
  const bind=(x,y,fixed)=>{let i=fixed??0;if(fixed==null){let best=Infinity;for(let j=0;j<n;j+=2){const q=spine[j],dd=(x-q[0])**2+(y-q[1])**2;if(dd<best){best=dd;i=j}}}const q=spine[i],a=axes[i],dx=x-q[0],dy=y-q[1];return [i,dx*a[0]+dy*a[1],-dx*a[1]+dy*a[0]]};
  for(const el of svg.querySelectorAll('path,circle,linearGradient')){
   if(head.contains(el)||mane.contains(el))continue;
-  const id=el.id||'',leg=el.closest('[data-joint]'),tail=el.closest('#tail'),clip=el.closest('clipPath'),fixed=leg?Math.round(+leg.dataset.joint*320):tail?320:clip&&/^(front|hind)/.test(clip.id)?Math.round((clip.id.startsWith('front')?.2:.59)*320):null;
+  const id=el.id||'',leg=el.closest('[data-joint]'),tail=el.closest('#tail'),clip=el.closest('clipPath'),fixed=leg?Math.round(+leg.dataset.joint*320):tail?320:/^(front|hind)/.test(clip?.id||id)?Math.round(((clip?.id||id).startsWith('front')?.2:.59)*320):null;
   if(el.localName==='path'){const d=el.getAttribute('d');if(!d||/[a-z]/.test(d.replace(/[eE][-+]?\d+/g,'')))continue;const vals=nums(d);if(vals.length%2)continue;const parts=d.split(num);const b=[];for(let j=0;j<vals.length;j+=2)b.push(bind(vals[j],vals[j+1],fixed));pathEntries.push({el,parts,b});}
   else if(el.localName==='circle'&&el.hasAttribute('cx'))circleEntries.push({el,b:bind(+el.getAttribute('cx'),+el.getAttribute('cy'),fixed)});
   else if(el.getAttribute('gradientUnits')==='userSpaceOnUse'&&el.hasAttribute('x1')){const v=['x1','y1','x2','y2'].map(k=>+el.getAttribute(k));if(v.every(Number.isFinite))gradientEntries.push({el,a:bind(v[0],v[1],fixed),b:bind(v[2],v[3],fixed)})}
@@ -38,7 +38,7 @@ function paint(rig,tr,t,special){
  const pts=Array.from({length:n},(_,i)=>{const u=i/(n-1),v=dist-bodyLength*u,q=tr.at(v),a=tr.at(v-2),b=tr.at(v+2),ax=unit(b[0]-a[0],b[1]-a[1]),w=Math.sin(u*13-t*3.1)*Math.sin(Math.PI*u)*10*m;return [(q[0]-ax[1]*w)/factor,(q[1]+ax[0]*w)/factor]});
  const frames=pts.map((p,i)=>{const a=pts[Math.max(0,i-1)],b=pts[Math.min(n-1,i+1)];return unit(b[0]-a[0],b[1]-a[1])});
  const map=b=>{const [i,x,y]=b,p=pts[i],a=frames[i];return [fmt(p[0]+(x*a[0]-y*a[1])*width),fmt(p[1]+(x*a[1]+y*a[0])*width)]};
- for(const {el,parts,b} of pathEntries){let d=parts[0];for(let i=0;i<b.length;i++){const [x,y]=map(b[i]);d+=x+parts[i*2+1]+y+parts[i*2+2]}el.setAttribute('d',d)}
+ for(const {el,parts,b} of pathEntries){let d=parts[0];for(let i=0;i<b.length;i++){const [x,y]=map(b[i]);d+=x+(parts[i*2+1]||' ')+y+(parts[i*2+2]||' ')}el.setAttribute('d',d)}
  for(const {el,b} of circleEntries){const [x,y]=map(b);el.setAttribute('cx',x);el.setAttribute('cy',y)}
  for(const {el,a,b} of gradientEntries){const [x,y]=map(a),[xx,yy]=map(b);el.setAttribute('x1',x);el.setAttribute('y1',y);el.setAttribute('x2',xx);el.setAttribute('y2',yy)}
  const p=pts[0],a=frames[0],angle=Math.atan2(-a[1],-a[0])*180/Math.PI,sc=hs*width,transform='translate('+p.join(' ')+') rotate('+angle+') scale('+sc+')';head.setAttribute('transform',transform);mane.setAttribute('transform',transform);
