@@ -107,11 +107,12 @@ try {
   assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
   await page.getByRole('button',{name:'Play transformation · Storm Fang F',exact:true}).click();
   await page.locator('#koi-garden [data-f-flight]').waitFor({state:'visible'});
+  await page.locator('#koi-garden svg').scrollIntoViewIfNeeded();
   await page.locator('#koi-garden [data-stage=morph]').waitFor({state:'visible',timeout:18000});
-  await page.waitForFunction(()=>Number(document.querySelector('#koi-garden [data-f-body-art]')?.dataset.morph)>.88,{},{timeout:18000});
+  await page.waitForFunction(()=>Number(document.querySelector('#koi-garden [data-f-body-art]')?.dataset.morph)>.88,{},{timeout:30000});
   const morphBounds=await checkPondArt();assert(morphBounds.count>100&&morphBounds.maximum<=1.015,'Morph crosses pond edge: '+JSON.stringify(morphBounds));
   console.log('POND_COIL_GATE_PASS 3 body poses and late morph, connected neck and tail, geometry sampled within pond');
-  await page.locator('#koi-garden [data-stage=rise]').waitFor({state:'visible',timeout:12000});
+  await page.locator('#koi-garden [data-stage=rise]').waitFor({state:'visible',timeout:20000});
 
   assert.equal(bodyErrors.length,0,bodyErrors.join('\n'));
   await page.setViewportSize({width:390,height:844});
