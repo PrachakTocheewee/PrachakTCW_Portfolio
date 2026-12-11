@@ -134,3 +134,8 @@ html.pond-camera-open #root>.garden-trail::before{content:"";position:fixed;inse
 .elegant-koi.koi-still .cascade-flow-sheet{animation-play-state:paused!important}
 .elegant-koi.pond-saver:not(.koi-still) .cascade-flow-sheet{animation-timing-function:steps(20,end)}
 @media(prefers-reduced-motion:reduce){.elegant-koi .cascade-flow-sheet{animation:none!important}}
+
+/* The replacement koi appears at its entry point and remains visible after arrival. */
+.elegant-koi .v8-new-fish{animation:v8KoiArrival .85s ease-out both}
+@keyframes v8KoiArrival{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.elegant-koi .v8-new-fish{animation:none;opacity:1}}
