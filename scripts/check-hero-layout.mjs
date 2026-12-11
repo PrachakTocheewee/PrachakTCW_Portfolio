@@ -46,6 +46,25 @@ try {
     assert(!/NaN|Infinity/.test(vals.body+vals.head));
     if(t===48)assert.equal(vals.fish,'1');
   }
+  const orientation=await page.evaluate(()=>{
+    const seek=document.querySelector('#seek'),head=document.querySelector('#head');
+    const samples=[];
+    for(let t=13;t<=46;t+=.25){seek.value=String(t);seek.dispatchEvent(new Event('input'));const m=head.transform.baseVal.consolidate().matrix;samples.push({t,a:m.a,b:m.b,c:m.c,d:m.d,det:m.a*m.d-m.b*m.c})}
+    return samples;
+  });
+  assert(orientation.some(m=>m.a<-.1)&&orientation.some(m=>m.a>.1),'Both left and right flight directions required');
+  assert(orientation.every(m=>m.d>=-.00001),'Head vertical axis must never invert');
+  assert(orientation.every(m=>Math.abs(m.det)>0.001),'Head cannot collapse');
+  await page.locator('#seek').evaluate(el=>{el.value='19';el.dispatchEvent(new Event('input'))});
+  for(const mode of ['gold','jade','moon','flame','cloud','off']){
+    await page.locator('#auraMode').selectOption(mode);
+    const opacity=Number(await page.locator('#divineAura').getAttribute('opacity'));
+    assert(mode==='off'?opacity===0:opacity>.1,'Aura switch failed '+mode);
+  }
+  await page.locator('#auraMode').selectOption('gold');
+  await page.locator('#auraPower').evaluate(el=>{el.value='0';el.dispatchEvent(new Event('input'))});
+  assert.equal(Number(await page.locator('#divineAura').getAttribute('opacity')),0);
+  console.log('DRAGON_UPRIGHT_AURA_GATE_PASS '+orientation.length+' flight samples, six aura settings');
   assert.equal(dragonErrors.length,0,dragonErrors.join('\n'));
   await page.setViewportSize({width:390,height:844});
   await page.waitForTimeout(150);
