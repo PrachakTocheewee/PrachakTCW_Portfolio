@@ -100,7 +100,19 @@ try {
      assert.equal(legBinding.length,4,'four legs must be present');
      assert.ok(legBinding.every(j=>j.valid),'limb texture clip does not follow the anatomical outline: '+JSON.stringify(legBinding));
      const d=await body.getAttribute('d');
-     await page.waitForTimeout(500);
+     const motion=await v8.evaluate(async el=>{
+       const sample=()=>[...el.querySelectorAll('[data-joint]')].map(j=>{
+         const v=(j.querySelector('path')?.getAttribute('d')||'').match(/[-+]?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?/g)?.map(Number)||[];
+         const points=[];for(let k=0;k<v.length/2;k+=Math.max(1,Math.floor(v.length/24)))points.push([v[k*2],v[k*2+1]]);
+         const distances=[];for(let k=1;k<points.length;k++)distances.push(Math.hypot(points[k][0]-points[0][0],points[k][1]-points[0][1]));
+         return {id:j.id,distances,elbow:Number(j.dataset.elbowFlex),wrist:Number(j.dataset.wristFlex)};
+       });
+       const frames=[sample()];for(let i=0;i<3;i++){await new Promise(r=>setTimeout(r,240));frames.push(sample())}
+       return frames[0].map((j,k)=>({id:j.id,flex:Math.max(...frames.map(f=>Math.abs(f[k].elbow-j.elbow))),wrist:Math.max(...frames.map(f=>Math.abs(f[k].wrist-j.wrist))),deform:Math.max(...frames.flatMap(f=>f[k].distances.map((d,i)=>Math.abs(d-j.distances[i]))))}));
+     });
+     assert.equal(motion.length,4);
+     assert.ok(motion.every(j=>j.flex>.05&&j.wrist>.03&&j.deform>.5),'limb must articulate rather than move as a rigid shape: '+JSON.stringify(motion));
+     assert.ok(Number.isFinite(Number(await v8.getAttribute('data-dorsal-roll'))),'anatomical roll missing');
      assert.notEqual(await body.getAttribute('d'),d,'dragon body did not deform');
      const frames=await v8.evaluate(el=>new Promise(resolve=>{const values=[];let start;function tick(t){start??=t;values.push(el.dataset.dragonElapsed);if(t-start<1800){requestAnimationFrame(tick);return}resolve({painted:new Set(values).size,seconds:(t-start)/1000})}requestAnimationFrame(tick)}));
      console.log('V8 pacing (informational only)',theme,id,JSON.stringify({...frames,fps:frames.painted/frames.seconds}));assert.ok(frames.painted>1,'V8 animation did not advance');
