@@ -148,3 +148,19 @@ html.pond-camera-open #root>.garden-trail::before{content:"";position:fixed;inse
  .elegant-koi.pond-dragon-active .cascade-flow-sheet{animation:none!important;will-change:auto}
  .elegant-koi.pond-dragon-active :is(.cascade-impact-ring,.cascade-foam,.sakura-petal-fall,.sakura-petal-drift,.sakura-contact-ring,.pond-waterfall,.pond-surface-light,.pond-bed-caustics,.pond-caustics,.lotus-bloomed .outer){animation-play-state:paused!important}
 }
+
+/* Compact garden uses one SVG paint pass, not separate composited decorative
+   layers. Apply before the first feed, since WebKit can fail during scrolling
+   before the dragon asset is even loaded. Koi and all three waterfall sheets
+   still move via the existing requestAnimationFrame loop. */
+@media(max-width:932px){
+ #root .elegant-koi>svg{contain:none;overflow:hidden;isolation:auto}
+ #root>.garden-trail>.elegant-koi:not(.pond-zoom){isolation:auto}
+ #root .elegant-koi :is(.shore-sway,.shore-reflection,.real-lily-pad,.pond-bubble,.pond-moonflower,.lantern-halo,.stone-lantern-lit,.pond-surface-light,.pond-surface-shimmer,.pond-bank-reflections,.pond-bed-caustics,.pond-caustics,.pond-waterfall,.cascade-foam,.cascade-spray,.cascade-impact-ring,.sakura-petal-fall,.sakura-petal-drift,.sakura-contact-ring,.pond-floating-leaf,.pond-rain-ring,.lotus-bloomed .outer){
+   animation:none!important;will-change:auto!important;filter:none!important;
+ }
+ #root .elegant-koi .cascade-flow-sheet{animation:none!important;will-change:auto!important}
+ #root .elegant-koi .pond-moonflower{opacity:1;transform:none}
+ #root .elegant-koi .sakura-petal-fall{opacity:0}
+ #root .elegant-koi .sakura-contact-ring{opacity:0}
+}
