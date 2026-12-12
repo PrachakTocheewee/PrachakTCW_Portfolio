@@ -139,3 +139,12 @@ html.pond-camera-open #root>.garden-trail::before{content:"";position:fixed;inse
 .elegant-koi .v8-new-fish{animation:v8KoiArrival .85s ease-out both}
 @keyframes v8KoiArrival{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){.elegant-koi .v8-new-fish{animation:none;opacity:1}}
+
+/* During compact dragon playback the viewport already clips the expanded pond SVG.
+   Avoid an extra paint containment layer and simultaneous CSS/JS waterfall transforms.
+   The existing JS loop still animates every waterfall tier and all visible koi. */
+@media(max-width:932px){
+ .elegant-koi.pond-dragon-active>svg{contain:none;overflow:hidden}
+ .elegant-koi.pond-dragon-active .cascade-flow-sheet{animation:none!important;will-change:auto}
+ .elegant-koi.pond-dragon-active :is(.cascade-impact-ring,.cascade-foam,.sakura-petal-fall,.sakura-petal-drift,.sakura-contact-ring,.pond-waterfall,.pond-surface-light,.pond-bed-caustics,.pond-caustics,.lotus-bloomed .outer){animation-play-state:paused!important}
+}
