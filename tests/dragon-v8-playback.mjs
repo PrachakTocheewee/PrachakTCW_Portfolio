@@ -77,6 +77,18 @@ try {
      }));
      assert.ok(waterfall.ok,'waterfall not moving while dragon active: '+JSON.stringify(waterfall));
      const body=v8.locator('[id$="-pose-body"] path').first(); // path data only, not screen bounds
+     const legBinding=await v8.evaluate(el=>{
+       const joints=[...el.querySelectorAll('[data-joint]')];
+       return joints.map(j=>{
+         const clipId=j.id.replace('-leg-','-')+'-clip';
+         const clip=el.querySelector('[id="'+clipId+'"] path'),outline=j.querySelector('path');
+         const nums=s=>(s||'').match(/[-+]?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?/g)?.map(Number)||[];
+         const a=nums(clip?.getAttribute('d')),b=nums(outline?.getAttribute('d'));
+         return {id:j.id,valid:!!clip&&!!outline&&a.length>0&&a.length===b.length&&a.every((n,i)=>Math.abs(n-b[i])<.15)};
+       });
+     });
+     assert.equal(legBinding.length,4,'four legs must be present');
+     assert.ok(legBinding.every(j=>j.valid),'limb texture clip does not follow the anatomical outline: '+JSON.stringify(legBinding));
      const d=await body.getAttribute('d');
      await page.waitForTimeout(500);
      assert.notEqual(await body.getAttribute('d'),d,'dragon body did not deform');
