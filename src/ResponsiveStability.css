@@ -68,3 +68,13 @@
 #root>.floating-top-arrow{position:fixed;right:calc(72px + env(safe-area-inset-right,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));--return-safe-right:env(safe-area-inset-right,0px);--return-safe-bottom:env(safe-area-inset-bottom,0px);z-index:49;width:44px;height:44px;padding:0;color:var(--accent);cursor:pointer;visibility:hidden;pointer-events:none;box-shadow:0 4px 16px #0002;transition:box-shadow .2s}
 #root>.floating-top-arrow:hover{transform:none}
 #root>.floating-top-arrow:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+
+/* Compact Safari: preserve sky silhouettes and content without full-screen blur/mask compositing. */
+@media(max-width:932px){
+ #root .sky-scene .aurora,#root .sky-scene .nebula,#root .sky-scene .cloud,#root .sky-scene .sun,#root .sky-scene .moon{filter:none!important;will-change:auto!important}
+ #root .sky-scene .aurora,#root .sky-scene .nebula{animation:none!important}
+ #root .sky-scene .sun{box-shadow:0 0 24px 8px #fff1aa55!important}
+ #root .garden-canvas{mask-image:none!important;-webkit-mask-image:none!important}
+ #root>.header,#root .panel,#root .living-panel,#root .world-journal-panel{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+ #root .sky-layer,#root .sky-orbit-field{will-change:auto!important}
+}
