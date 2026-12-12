@@ -21,14 +21,15 @@ try {
  let online=false;
  for(let i=0;i<50;i++){try{if((await fetch(base)).ok){online=true;break}}catch{}await new Promise(r=>setTimeout(r,200))}
  assert.ok(online,'preview did not start');
- for(const theme of themes)for(const id of ids){
+ for(const theme of themes)for(const choiceId of [...ids,'dragon']){
+  const bonus=choiceId==='dragon',id=bonus?(theme==='dark'?'silver':'gold'):choiceId;
   // Isolate each playback so a WebKit crash cannot stop the remaining variants.
   memory(theme+' '+id+' before');
   browser=await engine.launch({headless:true});
-  const context=await browser.newContext({viewport,hasTouch:mobile,deviceScaleFactor:1,reducedMotion:'no-preference',timezoneId:'Asia/Bangkok',...(capture?{recordVideo:{dir:evidence,size:mobile?{width:320,height:692}:{width:960,height:600}}}:{})});
+  const context=await browser.newContext({viewport,hasTouch:mobile,deviceScaleFactor:1,reducedMotion:bonus?'reduce':'no-preference',timezoneId:'Asia/Bangkok',...(capture?{recordVideo:{dir:evidence,size:mobile?{width:320,height:692}:{width:960,height:600}}}:{})});
   browser.on('disconnected',()=>console.log('V8 browser disconnected',theme,id));
   try{
-   await context.addInitScript(()=>{localStorage.setItem('portfolio-experience-v2','focus');localStorage.setItem('garden-motion','on');localStorage.setItem('garden-performance-v1','balanced')});
+   await context.addInitScript(bonus=>{localStorage.setItem('portfolio-experience-v2','focus');localStorage.setItem('garden-motion',bonus?'auto':'on');localStorage.setItem('garden-performance-v1','balanced')},bonus);
    const page=await context.newPage();page.setDefaultTimeout(15000);
    const errors=[];page.on('pageerror',e=>errors.push(String(e)));page.on('crash',()=>{errors.push('page crashed');console.error('V8 PAGE CRASH',theme,id);memory(theme+' '+id+' crash')});page.on('close',()=>console.log('V8 page closed',theme,id));
    // Fix only Date, not timers or animation frames. Test actual theme rendering independently of the calendar UI.
@@ -39,7 +40,7 @@ try {
    await page.waitForFunction(theme=>document.documentElement.dataset.theme===theme,theme);
    const pond=page.locator('#koi-garden'),fish=pond.locator('.koi-swimmer');
    await pond.scrollIntoViewIfNeeded();
-   await page.waitForFunction(()=>!document.querySelector('#koi-garden')?.classList.contains('koi-still'));
+   if(!bonus)await page.waitForFunction(()=>!document.querySelector('#koi-garden')?.classList.contains('koi-still'));else assert.ok(await pond.evaluate(el=>el.classList.contains('koi-still')),'reduced-motion default not respected');
    const count=await fish.count();assert.equal(count,6,'existing garden koi count changed');
    const feed=pond.getByRole('button',{name:'Feed koi',exact:true});
    // Wait for React to acknowledge each actual click. WebKit may swallow a
@@ -57,14 +58,14 @@ try {
    const gate=pond.getByRole('button',{name:'Dragon Gate ✧',exact:true});
    const choice=pond.getByRole('combobox',{name:'Choose koi dragon'});
     try{
-     await choice.waitFor({state:'visible',timeout:30000});await choice.selectOption(id);assert.equal(await choice.inputValue(),id);await page.waitForFunction(id=>document.querySelector('#koi-garden select[aria-label="Choose koi dragon"]')?.value===id,id);
+     await choice.waitFor({state:'visible',timeout:30000});await choice.selectOption(choiceId);assert.equal(await choice.inputValue(),choiceId);await page.waitForFunction(id=>document.querySelector('#koi-garden select[aria-label="Choose koi dragon"]')?.value===id,choiceId);
      await gate.click();await pond.scrollIntoViewIfNeeded();
      const v8=pond.locator('[data-dragon-v8="'+id+'"]');
-     await v8.waitFor({state:'attached',timeout:30000});
+     await v8.waitFor({state:'attached',timeout:30000});assert.equal(await pond.locator('.dragon-gate-creature').count(),0,'legacy dragon must never replace explicit V8 playback');
      const stage=async name=>{console.log('V8 awaiting stage',theme,id,name);if(name==='flight'||name==='exit')memory(theme+' '+id+' '+name);await page.waitForFunction(({id,name})=>document.querySelector('[data-dragon-v8="'+id+'"]')?.dataset.stage===name,{id,name},{timeout:90000})};
      await stage('upstream');await stage('gate');await stage('morph');
      await page.waitForFunction(id=>Number(document.querySelector('[data-dragon-v8="'+id+'"]')?.dataset.dragonElapsed)>7300,id,{timeout:90000});
-     await page.screenshot({path:evidence+'/'+theme+'-'+id+'-morph.png'});
+     await page.screenshot({path:evidence+'/'+theme+'-'+choiceId+'-morph.png'});
      await stage('coil');
      // Sample live waterfall and body together before taking screenshots, which
      // can trigger viewport scroll/repaint on mobile WebKit.
@@ -82,7 +83,7 @@ try {
      const frames=await v8.evaluate(el=>new Promise(resolve=>{const values=[];let start;function tick(t){start??=t;values.push(el.dataset.dragonElapsed);if(t-start<1800){requestAnimationFrame(tick);return}resolve({painted:new Set(values).size,seconds:(t-start)/1000})}requestAnimationFrame(tick)}));
      console.log('V8 pacing (informational only)',theme,id,JSON.stringify({...frames,fps:frames.painted/frames.seconds}));assert.ok(frames.painted>1,'V8 animation did not advance');
      const head=await v8.evaluate(el=>{const h=el.querySelector('[id$="-approved-head"]');return h?.getCTM()?.d});assert.ok(Number.isFinite(head)&&head>0,'dragon head turned upside-down');
-     await page.screenshot({path:evidence+'/'+theme+'-'+id+'-coil.png'});
+     await page.screenshot({path:evidence+'/'+theme+'-'+choiceId+'-coil.png'});
      // A clipPath is not a rendered element: Chromium may return a zero client rect.
      // Project the live, absolute outline coordinates through the actual art matrix instead.
      const bounds=await v8.evaluate(el=>{
@@ -102,8 +103,8 @@ try {
      await page.waitForFunction(count=>{const nodes=[...document.querySelectorAll('#koi-garden .koi-swimmer')];return nodes.length===count&&nodes.every(n=>Number(getComputedStyle(n).opacity)>.98)},count,{timeout:10000});
      assert.equal(await pond.locator('.v8-new-fish').count(),1,'replacement koi not created');
      const arrived=pond.locator('.v8-new-fish');const startPose=await arrived.getAttribute('transform');await page.waitForTimeout(500);assert.notEqual(await arrived.getAttribute('transform'),startPose,'replacement koi not swimming');
-     assert.deepEqual(errors,[]);console.log('V8 PASS',theme,id);
-    }catch(e){failures.push(theme+' '+id+': '+e.message);console.error('V8 FAIL',theme,id,e);await page.screenshot({path:evidence+'/'+theme+'-'+id+'-failure.png'}).catch(()=>{});}
+     assert.deepEqual(errors,[]);console.log('V8 PASS',theme,choiceId);
+    }catch(e){failures.push(theme+' '+id+': '+e.message);console.error('V8 FAIL',theme,id,e);await page.screenshot({path:evidence+'/'+theme+'-'+choiceId+'-failure.png'}).catch(()=>{});}
   }catch(e){failures.push(theme+' '+id+' setup: '+e.message);console.error('V8 SESSION FAIL',theme,id,e)}finally{await context.close().catch(()=>{});await browser.close().catch(()=>{});browser=null;memory(theme+' '+id+' after');}
  }
 }finally{await browser?.close();server.kill()}
