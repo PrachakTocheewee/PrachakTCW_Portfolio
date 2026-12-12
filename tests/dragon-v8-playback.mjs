@@ -64,7 +64,17 @@ try {
      await v8.waitFor({state:'attached',timeout:30000});assert.equal(await pond.locator('.dragon-gate-creature').count(),0,'legacy dragon must never replace explicit V8 playback');
      const stage=async name=>{console.log('V8 awaiting stage',theme,id,name);if(name==='flight'||name==='exit')memory(theme+' '+id+' '+name);await page.waitForFunction(({id,name})=>document.querySelector('[data-dragon-v8="'+id+'"]')?.dataset.stage===name,{id,name},{timeout:90000})};
      await stage('upstream');await stage('gate');await stage('morph');
-     await page.waitForFunction(id=>Number(document.querySelector('[data-dragon-v8="'+id+'"]')?.dataset.dragonElapsed)>7300,id,{timeout:90000});
+     await page.waitForFunction(id=>{const e=document.querySelector('[data-dragon-v8="'+id+'"]');return Number(e?.dataset.dragonElapsed)>8500&&Number(e?.dataset.morphCurl)>.92},id,{timeout:90000});
+     const morph=await v8.evaluate(el=>{
+       const path=el.querySelector('[id$="-pose-body"] path'),v=path?.getAttribute('d')?.match(/[-+]?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?/g)?.map(Number)||[],n=v.length/4,pts=[];
+       for(let i=0;i<n;i+=8)pts.push([(v[2*i]+v[v.length-2-2*i])/2,(v[2*i+1]+v[v.length-1-2*i])/2]);
+       let sweep=0,prev=null;
+       for(let i=1;i<pts.length;i++){const a=Math.atan2(pts[i][1]-pts[i-1][1],pts[i][0]-pts[i-1][0]);if(prev!==null)sweep+=Math.atan2(Math.sin(a-prev),Math.cos(a-prev));prev=a}
+       return {sweep:Math.abs(sweep),profile:el.querySelector('[data-v8-profile]')?.getAttribute('data-v8-profile'),ribbons:el.querySelectorAll('[data-ribbon]').length};
+     });
+     assert.ok(morph.sweep>Math.PI,'dragon spine must curl beyond 180 degrees during the actual transformation '+JSON.stringify(morph));
+     assert.equal(morph.profile,'redesigned-'+id,'new dragon head profile not loaded');
+     assert.ok(morph.ribbons>=8,'deforming mane ribbons missing');
      await page.screenshot({path:evidence+'/'+theme+'-'+choiceId+'-morph.png'});
      await stage('coil');
      // Sample live waterfall and body together before taking screenshots, which
