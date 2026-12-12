@@ -113,7 +113,8 @@ function paint(rig,tr,t,special,compact){
  const trail=pts.filter((_,i)=>i%16===0||i===n-1).map(p=>[fmt(p[0]*factor),fmt(p[1]*factor)]);
  if(t>=34&&pts.every(p=>p[1]*factor < -520)){if(!rig.culled){rig.g.setAttribute('display','none');rig.culled=true;}return {m,dist,p:tr.at(dist),angle:0,trail,offscreen:true};}
  const frames=pts.map((p,i)=>{const a=pts[Math.max(0,i-3)],b=pts[Math.min(n-1,i+3)];return unit(b[0]-a[0],b[1]-a[1])});
- const rolls=frames.map((_,i)=>{const u=i/(n-1),time=Math.max(5.6,t-u*1.4),v=position(tr,time),a=tr.at(v-12),b=tr.at(v+12),hx=unit(b[0]-a[0],b[1]-a[1])[0];const roll=Math.tanh(hx*4.2);return dorsalSign*mix(roll,1,curl);});
+ const rollSamples=Array.from({length:21},(_,i)=>{const u=i/20,time=Math.max(5.6,t-u*1.4),v=position(tr,time),a=tr.at(v-12),b=tr.at(v+12),hx=unit(b[0]-a[0],b[1]-a[1])[0];return dorsalSign*mix(Math.tanh(hx*4.2),1,curl);});
+ const rolls=frames.map((_,i)=>{const u=i*20/(n-1),j=Math.min(19,Math.floor(u));return mix(rollSamples[j],rollSamples[j+1],u-j)});
  const matrices=new Map();for(const {el,i} of rigidEntries){let matrix=matrices.get(i);if(!matrix){const a=frames[i],o=axes[i],q=spine[i],p=pts[i],r=rolls[i],aa=(a[0]*o[0]+r*a[1]*o[1])*width,bb=(a[1]*o[0]-r*a[0]*o[1])*width,cc=(a[0]*o[1]-r*a[1]*o[0])*width,dd=(a[1]*o[1]+r*a[0]*o[0])*width;matrix='matrix('+[aa,bb,cc,dd,p[0]-aa*q[0]-cc*q[1],p[1]-bb*q[0]-dd*q[1]].map(v=>Math.round(v*1000)/1000).join(' ')+')';matrices.set(i,matrix)}if(el.getAttribute('transform')!==matrix)el.setAttribute('transform',matrix)}
  const limbAngles=new Map();
  for(const {el} of joints){const leg=el.__v8Leg;if(!leg)continue;
@@ -132,7 +133,7 @@ function paint(rig,tr,t,special,compact){
  if(!compact||rig.gradientTime==null||t-rig.gradientTime>=1/9){rig.gradientTime=t;for(const {el,a,b,leg} of gradientEntries){const [x,y]=map(a,0,leg),[xx,yy]=map(b,0,leg);for(const [k,v] of [['x1',x],['y1',y],['x2',xx],['y2',yy]])if(el.getAttribute(k)!==String(v))el.setAttribute(k,v)}}
  const p=pts[0],neck=pts[12],heading=unit(p[0]-neck[0],p[1]-neck[1]),angle=Math.atan2(heading[1],heading[0])*180/Math.PI,sc=hs*width;
  // Keep the crown above the jaw. At left/right turns use a brief, eased three-quarter view instead of spinning the face upside-down.
- const face=heading[0]<0?-1:1,turn=smooth(Math.abs(heading[0])/.32),tilt=clamp(Math.atan2(heading[1],Math.abs(heading[0]))*180/Math.PI,-75,75)+Math.sin(t*1.65)*6*m,faceX=face*sc*(.65+.35*turn),transform='translate('+p.join(' ')+') rotate('+(face*tilt)+') scale('+faceX+' '+sc+')';head.setAttribute('transform',transform);mane.setAttribute('transform',transform);
+ const face=heading[0]<0?-1:1,turn=smooth(Math.abs(heading[0])/.32),tilt=clamp(Math.atan2(heading[1],Math.abs(heading[0]))*180/Math.PI,-75,75)+Math.sin(t*1.65)*6*m,faceX=sc*(dorsalSign*rolls[0]),transform='translate('+p.join(' ')+') rotate('+(face*tilt)+') scale('+faceX+' '+sc+')';head.setAttribute('transform',transform);mane.setAttribute('transform',transform);
  const past=tr.at(dist-31),bend=clamp((heading[0]*(p[1]*factor-past[1])-heading[1]*(p[0]*factor-past[0]))/22,-1,1);
  locks.forEach(({el},i)=>{el.setAttribute('d',ribbonShape(el,i,t,m,bend))});
  whiskers.forEach(({el,base},i)=>{const a=(Math.sin(t*3.0-i*.9)*17+Math.sin(t*1.55-i*.5)*7+bend*12)*m;el.setAttribute('transform','rotate('+a+' 55 0) '+base)});
