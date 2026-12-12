@@ -13,6 +13,9 @@ on:
     paths:
       - '.github/workflows/garden-2d-toolchain.yml'
       - 'src/DragonV8Flight.jsx'
+      - 'src/App.jsx'
+      - 'src/ResponsiveStability.css'
+      - 'src/ExperienceExtras.jsx'
       - 'src/dragonGate.js'
       - 'src/DragonReviewArt.jsx'
       - 'src/KoiPond.jsx'
