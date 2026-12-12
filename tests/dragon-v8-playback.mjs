@@ -1,11 +1,14 @@
 import { chromium, webkit } from 'playwright';
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
-import { spawn } from 'node:child_process';
+import { spawn, execFileSync } from 'node:child_process';
+import { freemem, totalmem } from 'node:os';
 const engine=process.env.QA_ENGINE==='webkit'?webkit:chromium;
 const mobile=process.env.QA_DEVICE==='mobile';
 const viewport=mobile?{width:390,height:844}:{width:1440,height:900};
+const capture=process.env.QA_CAPTURE==='video';
 const evidence='review-evidence/dragon-v8';
+function memory(label){try{console.log('V8 memory',label,JSON.stringify({freeMiB:Math.round(freemem()/1048576),totalMiB:Math.round(totalmem()/1048576),nodeMiB:Math.round(process.memoryUsage().rss/1048576)}));if(process.platform==='linux')console.log(execFileSync('ps',['-eo','pid,comm,rss','--sort=-rss'],{encoding:'utf8'}).split('\n').slice(0,10).join('\n'))}catch(e){console.warn('memory diagnostics unavailable',String(e))}}
 await mkdir(evidence,{recursive:true});
 const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port','4173','--strictPort'],{stdio:'inherit'});
 const base='http://127.0.0.1:4173';
@@ -20,15 +23,16 @@ try {
  assert.ok(online,'preview did not start');
  for(const theme of themes)for(const id of ids){
   // Isolate each playback so a WebKit crash cannot stop the remaining variants.
+  memory(theme+' '+id+' before');
   browser=await engine.launch({headless:true});
-  const context=await browser.newContext({viewport,hasTouch:mobile,deviceScaleFactor:1,reducedMotion:'no-preference',timezoneId:'Asia/Bangkok',recordVideo:{dir:evidence,size:mobile?{width:320,height:692}:{width:960,height:600}}});
+  const context=await browser.newContext({viewport,hasTouch:mobile,deviceScaleFactor:1,reducedMotion:'no-preference',timezoneId:'Asia/Bangkok',...(capture?{recordVideo:{dir:evidence,size:mobile?{width:320,height:692}:{width:960,height:600}}}:{})});
   browser.on('disconnected',()=>console.log('V8 browser disconnected',theme,id));
   try{
    await context.addInitScript(()=>{localStorage.setItem('portfolio-experience-v2','focus');localStorage.setItem('garden-motion','on');localStorage.setItem('garden-performance-v1','balanced')});
    const page=await context.newPage();page.setDefaultTimeout(15000);
-   const errors=[];page.on('pageerror',e=>errors.push(String(e)));page.on('crash',()=>{errors.push('page crashed');console.error('V8 PAGE CRASH',theme,id)});page.on('close',()=>console.log('V8 page closed',theme,id));
+   const errors=[];page.on('pageerror',e=>errors.push(String(e)));page.on('crash',()=>{errors.push('page crashed');console.error('V8 PAGE CRASH',theme,id);memory(theme+' '+id+' crash')});page.on('close',()=>console.log('V8 page closed',theme,id));
    // Fix only Date, not timers or animation frames. Test actual theme rendering independently of the calendar UI.
-   await page.clock.setFixedTime(new Date('2026-12-25T'+(theme==='light'?'12:30':'20:30')+':00+07:00'));
+   await page.addInitScript(({start})=>{const RealDate=Date,offset=start-RealDate.now();function GardenDate(...args){if(!new.target)return new RealDate(RealDate.now()+offset).toString();return Reflect.construct(RealDate,args.length?args:[RealDate.now()+offset],new.target)}Object.setPrototypeOf(GardenDate,RealDate);GardenDate.prototype=RealDate.prototype;GardenDate.now=()=>RealDate.now()+offset;window.Date=GardenDate},{start:Date.parse('2026-12-25T'+(theme==='light'?'12:30':'20:30')+':00+07:00')});
    await page.goto(base,{waitUntil:'domcontentloaded'});
    await page.getByRole('button',{name:'Enter Garden Experience',exact:true}).click();
 
@@ -57,7 +61,7 @@ try {
      await gate.click();await pond.scrollIntoViewIfNeeded();
      const v8=pond.locator('[data-dragon-v8="'+id+'"]');
      await v8.waitFor({state:'attached',timeout:30000});
-     const stage=async name=>{console.log('V8 awaiting stage',theme,id,name);await page.waitForFunction(({id,name})=>document.querySelector('[data-dragon-v8="'+id+'"]')?.dataset.stage===name,{id,name},{timeout:90000})};
+     const stage=async name=>{console.log('V8 awaiting stage',theme,id,name);if(name==='flight'||name==='exit')memory(theme+' '+id+' '+name);await page.waitForFunction(({id,name})=>document.querySelector('[data-dragon-v8="'+id+'"]')?.dataset.stage===name,{id,name},{timeout:90000})};
      await stage('upstream');await stage('gate');await stage('morph');
      await page.waitForFunction(id=>Number(document.querySelector('[data-dragon-v8="'+id+'"]')?.dataset.dragonElapsed)>7300,id,{timeout:90000});
      await page.screenshot({path:evidence+'/'+theme+'-'+id+'-morph.png'});
@@ -100,7 +104,7 @@ try {
      const arrived=pond.locator('.v8-new-fish');const startPose=await arrived.getAttribute('transform');await page.waitForTimeout(500);assert.notEqual(await arrived.getAttribute('transform'),startPose,'replacement koi not swimming');
      assert.deepEqual(errors,[]);console.log('V8 PASS',theme,id);
     }catch(e){failures.push(theme+' '+id+': '+e.message);console.error('V8 FAIL',theme,id,e);await page.screenshot({path:evidence+'/'+theme+'-'+id+'-failure.png'}).catch(()=>{});}
-  }catch(e){failures.push(theme+' '+id+' setup: '+e.message);console.error('V8 SESSION FAIL',theme,id,e)}finally{await context.close().catch(()=>{});await browser.close().catch(()=>{});browser=null;}
+  }catch(e){failures.push(theme+' '+id+' setup: '+e.message);console.error('V8 SESSION FAIL',theme,id,e)}finally{await context.close().catch(()=>{});await browser.close().catch(()=>{});browser=null;memory(theme+' '+id+' after');}
  }
 }finally{await browser?.close();server.kill()}
 assert.deepEqual(failures,[],'Dragon V8 playback failures');
