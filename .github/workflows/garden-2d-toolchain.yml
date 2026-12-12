@@ -26,7 +26,7 @@ permissions:
   contents: read
 jobs:
   verify:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 35
     strategy:
       fail-fast: false
@@ -34,6 +34,16 @@ jobs:
         engine: [chromium, webkit]
         device: [desktop, mobile]
         theme: [light, dark]
+        os: [ubuntu-24.04]
+        include:
+          - engine: webkit
+            device: mobile
+            theme: light
+            os: macos-15
+          - engine: webkit
+            device: mobile
+            theme: dark
+            os: macos-15
     env:
       QA_ENGINE: ${{ matrix.engine }}
       QA_DEVICE: ${{ matrix.device }}
@@ -54,6 +64,7 @@ jobs:
       # 403 and abort Playwright's dependency installer. Disable those feeds
       # only on this disposable runner; retain Ubuntu's dependency repositories.
       - name: Prepare Playwright system dependencies
+        if: runner.os == 'Linux'
         shell: bash
         run: |
           for file in /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources; do
@@ -81,6 +92,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: dragon-v8-${{ matrix.engine }}-${{ matrix.device }}-${{ matrix.theme }}-${{ inputs.capture || 'stability' }}
+          name: dragon-v8-${{ matrix.os }}-${{ matrix.engine }}-${{ matrix.device }}-${{ matrix.theme }}-${{ inputs.capture || 'stability' }}
           path: review-evidence/dragon-v8/
           retention-days: 7
