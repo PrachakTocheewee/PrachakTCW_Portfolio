@@ -1,6 +1,12 @@
 name: Garden 2D toolchain
 on:
   workflow_dispatch:
+    inputs:
+      capture:
+        description: 'Record video in a separate visual QA run'
+        type: choice
+        options: [stability, video]
+        default: stability
   push:
     branches:
       - release/approved-2d-latest-20261208
@@ -32,6 +38,7 @@ jobs:
       QA_ENGINE: ${{ matrix.engine }}
       QA_DEVICE: ${{ matrix.device }}
       QA_THEME: ${{ matrix.theme }}
+      QA_CAPTURE: ${{ inputs.capture || 'stability' }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -43,7 +50,30 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: node --test tests/dragonVariants.test.mjs tests/dragonGateMotion.test.mjs tests/koiMotion.test.mjs tests/pondTiming.test.mjs
       - run: npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.56.1
-      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      # The GitHub runner has unrelated Microsoft apt feeds which can return
+      # 403 and abort Playwright's dependency installer. Disable those feeds
+      # only on this disposable runner; retain Ubuntu's dependency repositories.
+      - name: Prepare Playwright system dependencies
+        shell: bash
+        run: |
+          for file in /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources; do
+            if [ -f "$file" ] && grep -q 'packages.microsoft.com' "$file"; then
+              sudo mv "$file" "$file.disabled"
+            fi
+          done
+          for attempt in 1 2 3; do
+            if npx playwright install-deps ${{ matrix.engine }}; then exit 0; fi
+            if [ "$attempt" = 3 ]; then exit 1; fi
+            sleep 5
+          done
+      - name: Install pinned browser
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            if npx playwright install ${{ matrix.engine }}; then exit 0; fi
+            if [ "$attempt" = 3 ]; then exit 1; fi
+            sleep 5
+          done
       - run: npm run build
       - name: All eight V8 dragons in actual Explore
         run: node tests/dragon-v8-playback.mjs
@@ -51,6 +81,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: dragon-v8-${{ matrix.engine }}-${{ matrix.device }}-${{ matrix.theme }}
+          name: dragon-v8-${{ matrix.engine }}-${{ matrix.device }}-${{ matrix.theme }}-${{ inputs.capture || 'stability' }}
           path: review-evidence/dragon-v8/
           retention-days: 7
