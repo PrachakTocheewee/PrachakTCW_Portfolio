@@ -19,6 +19,17 @@ try {
     }
   });
   await page.route('**/*',route=>new URL(route.request().url()).origin==='http://127.0.0.1:4179'?route.continue():route.abort());
+  // The public homepage always starts in Focus, even with saved Explore.
+  // Exercise the real UI to enter each mode; do not fake mode via localStorage.
+  async function enterMode(mode){
+    await page.waitForFunction(()=>document.documentElement.dataset.focus==='on');
+    if(mode==='focus')return;
+    await page.locator('.hero .experience-shortcut').click();
+    const panel=page.locator('#living-experience-panel');
+    await panel.locator('select').first().selectOption(mode);
+    await panel.getByRole('button',{name:'Close experience settings'}).click();
+    await page.waitForFunction(mode=>document.documentElement.dataset.focus==='off'&&localStorage.getItem('portfolio-experience-v2')===mode,mode);
+  }
   // The new standalone review is part of the exact deploy output.
   await page.setViewportSize({width:1440,height:900});
   const dragonErrors=[];const collectDragonError=e=>dragonErrors.push(e.message);
@@ -133,6 +144,7 @@ try {
       for (const theme of ['light','dark']) {
           await page.setViewportSize({width,height});
           await page.goto('http://127.0.0.1:4179/?qaMode='+mode+'&qaTheme='+theme+'&qaWidth='+width,{waitUntil:'domcontentloaded'});
+          await enterMode(mode);
           await page.locator('.hero .portrait-wrap > .mini').waitFor({state:'visible',timeout:15000});
           await page.evaluate(async()=>{await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))});
           const geometry=()=>page.evaluate(()=>{
@@ -158,7 +170,8 @@ try {
   for(const theme of ['light','dark']){
     await page.setViewportSize({width:1440,height:900});
     await page.goto('http://127.0.0.1:4179/?qaMode=explore&qaTheme='+theme,{waitUntil:'domcontentloaded'});
-    await page.waitForFunction(()=>document.documentElement.dataset.skyOrbit==='enabled'&&document.documentElement.dataset.orbitAnchor==='visible');
+    await enterMode('explore');
+     await page.waitForFunction(()=>document.documentElement.dataset.skyOrbit==='enabled'&&document.documentElement.dataset.orbitAnchor==='visible');
     const canvas=page.locator('.'+(theme==='dark'?'night-sky':'day-sky')+' .orbit-atmosphere');
     await canvas.waitFor({state:'visible'});
     const slider=page.getByRole('slider',{name:'Orbit angle',exact:true});
@@ -188,7 +201,8 @@ try {
   for(const [width,height] of [[1440,900],[390,844],[320,568]]){
     await page.setViewportSize({width,height});
     await page.goto('http://127.0.0.1:4179/?qaMode=explore&qaTheme=dark',{waitUntil:'domcontentloaded'});
-    assert.equal(await page.locator('.header .top-arrow').count(),0);
+    await enterMode('explore');
+     assert.equal(await page.locator('.header .top-arrow').count(),0);
     await page.evaluate(()=>window.scrollTo({top:document.documentElement.scrollHeight,behavior:'instant'}));
     const arrow=page.locator('.floating-top-arrow');
     await arrow.waitFor({state:'visible',timeout:10000});
