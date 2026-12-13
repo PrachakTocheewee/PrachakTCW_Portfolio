@@ -30,6 +30,18 @@ try {
     await panel.getByRole('button',{name:'Close experience settings'}).click();
     await page.waitForFunction(mode=>document.documentElement.dataset.focus==='off'&&localStorage.getItem('portfolio-experience-v2')===mode,mode);
   }
+  await page.goto('http://127.0.0.1:4179/portfolio-research-and-follow-up.html',{waitUntil:'domcontentloaded'});
+  assert.equal(await page.locator('#orig-region').inputValue(),'national');
+  assert.equal(await page.locator('#orig-period').inputValue(),'all');
+  assert.equal(await page.locator('#orig-legend input:checked').count(),5);
+  assert.match(await page.locator('#orig-highlight').innerText(),/Training MAPE 1\.5660%/);
+  const labels=await page.locator('#orig-chart text').allTextContents();
+  assert(labels.includes('2002-01')&&labels.includes('2019-12'),'Full original-study range is required by default');
+  await page.locator('#orig-period').selectOption('2019');
+  assert(!(await page.locator('#orig-chart text').allTextContents()).includes('2002-01'));
+  await page.locator('#orig-period').selectOption('all');
+  assert((await page.locator('#orig-chart text').allTextContents()).includes('2002-01'));
+  console.log('RESEARCH_DEFAULT_GATE_PASS Nationwide 2002–2019, five series, published 1.5660% MAPE');
   // The new standalone review is part of the exact deploy output.
   await page.setViewportSize({width:1440,height:900});
   const dragonErrors=[];const collectDragonError=e=>dragonErrors.push(e.message);
