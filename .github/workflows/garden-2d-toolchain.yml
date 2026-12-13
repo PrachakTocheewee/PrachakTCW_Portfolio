@@ -15,6 +15,7 @@ on:
       - 'src/DragonV8Flight.jsx'
       - 'src/App.jsx'
       - 'src/ResponsiveStability.css'
+      - 'src/OrbitAtmosphere.jsx'
       - 'src/ExperienceExtras.jsx'
       - 'src/dragonGate.js'
       - 'src/DragonReviewArt.jsx'
@@ -43,14 +44,97 @@ jobs:
             device: mobile
             theme: light
             os: macos-15
+            choice: kohaku
+          - engine: webkit
+            device: mobile
+            theme: light
+            os: macos-15
+            choice: sanke
+          - engine: webkit
+            device: mobile
+            theme: light
+            os: macos-15
+            choice: shiro
+          - engine: webkit
+            device: mobile
+            theme: light
+            os: macos-15
+            choice: asagi
+          - engine: webkit
+            device: mobile
+            theme: light
+            os: macos-15
+            choice: butterfly
+          - engine: webkit
+            device: mobile
+            theme: light
+            os: macos-15
+            choice: platinum
+          - engine: webkit
+            device: mobile
+            theme: light
+            os: macos-15
+            choice: gold
+          - engine: webkit
+            device: mobile
+            theme: light
+            os: macos-15
+            choice: silver
+          - engine: webkit
+            device: mobile
+            theme: light
+            os: macos-15
+            choice: dragon
           - engine: webkit
             device: mobile
             theme: dark
             os: macos-15
+            choice: kohaku
+          - engine: webkit
+            device: mobile
+            theme: dark
+            os: macos-15
+            choice: sanke
+          - engine: webkit
+            device: mobile
+            theme: dark
+            os: macos-15
+            choice: shiro
+          - engine: webkit
+            device: mobile
+            theme: dark
+            os: macos-15
+            choice: asagi
+          - engine: webkit
+            device: mobile
+            theme: dark
+            os: macos-15
+            choice: butterfly
+          - engine: webkit
+            device: mobile
+            theme: dark
+            os: macos-15
+            choice: platinum
+          - engine: webkit
+            device: mobile
+            theme: dark
+            os: macos-15
+            choice: gold
+          - engine: webkit
+            device: mobile
+            theme: dark
+            os: macos-15
+            choice: silver
+          - engine: webkit
+            device: mobile
+            theme: dark
+            os: macos-15
+            choice: dragon
     env:
       QA_ENGINE: ${{ matrix.engine }}
       QA_DEVICE: ${{ matrix.device }}
       QA_THEME: ${{ matrix.theme }}
+      QA_CHOICE: ${{ matrix.choice || '' }}
       QA_CAPTURE: ${{ inputs.capture || 'stability' }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -91,10 +175,25 @@ jobs:
       - run: npm run build
       - name: All eight V8 dragons in actual Explore
         run: node tests/dragon-v8-playback.mjs
+      - name: Collect WebKit crash diagnostics
+        if: failure() && runner.os == 'macOS'
+        shell: bash
+        run: |
+          mkdir -p review-evidence/dragon-v8/crashes
+          for dir in "$HOME/Library/Logs/DiagnosticReports" /Library/Logs/DiagnosticReports; do
+            if [ -d "$dir" ]; then
+              find "$dir" -maxdepth 1 -type f \( -iname '*WebKit*' -o -iname '*Playwright*' \) -mmin -35 -exec cp '{}' review-evidence/dragon-v8/crashes/ \; || true
+            fi
+          done
+          for report in review-evidence/dragon-v8/crashes/*; do
+            [ -f "$report" ] || continue
+            echo "Crash report: $(basename "$report")"
+            grep -E -m 12 'Exception Type|Termination Reason|exception|termination|faultingThread|SIGSEGV|SIGABRT' "$report" | cut -c1-600 || true
+          done
       - name: Upload actual animation evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: dragon-v8-${{ matrix.os }}-${{ matrix.engine }}-${{ matrix.device }}-${{ matrix.theme }}-${{ inputs.capture || 'stability' }}
+          name: dragon-v8-${{ matrix.os }}-${{ matrix.engine }}-${{ matrix.device }}-${{ matrix.theme }}-${{ matrix.choice || 'all' }}-${{ inputs.capture || 'stability' }}
           path: review-evidence/dragon-v8/
           retention-days: 7
