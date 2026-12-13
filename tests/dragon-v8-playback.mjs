@@ -8,7 +8,7 @@ const mobile=process.env.QA_DEVICE==='mobile';
 const viewport=mobile?{width:390,height:844}:{width:1440,height:900};
 const capture=process.env.QA_CAPTURE==='video';
 const evidence='review-evidence/dragon-v8';
-function memory(label){try{console.log('V8 memory',label,JSON.stringify({freeMiB:Math.round(freemem()/1048576),totalMiB:Math.round(totalmem()/1048576),nodeMiB:Math.round(process.memoryUsage().rss/1048576)}));if(process.platform==='linux')console.log(execFileSync('ps',['-eo','pid,comm,rss','--sort=-rss'],{encoding:'utf8'}).split('\n').slice(0,10).join('\n'))}catch(e){console.warn('memory diagnostics unavailable',String(e))}}
+function memory(label){try{console.log('V8 memory',label,JSON.stringify({freeMiB:Math.round(freemem()/1048576),totalMiB:Math.round(totalmem()/1048576),nodeMiB:Math.round(process.memoryUsage().rss/1048576)}));if(process.platform==='linux')console.log(execFileSync('ps',['-eo','pid,comm,rss','--sort=-rss'],{encoding:'utf8'}).split('\n').slice(0,10).join('\n'));if(process.platform==='darwin'){const lines=execFileSync('ps',['-axo','pid,rss,comm'],{encoding:'utf8'}).trim().split('\n').slice(1).sort((a,b)=>Number(b.trim().split(/\s+/)[1])-Number(a.trim().split(/\s+/)[1]));console.log('Top RSS processes',lines.slice(0,12).join('\n'));console.log('VM state',execFileSync('vm_stat',{encoding:'utf8'}));}}catch(e){console.warn('memory diagnostics unavailable',String(e))}}
 await mkdir(evidence,{recursive:true});
 const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port','4173','--strictPort'],{stdio:'inherit'});
 const base='http://127.0.0.1:4173';
