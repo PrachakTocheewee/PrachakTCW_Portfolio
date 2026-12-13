@@ -110,7 +110,27 @@ function prepare(svg,uid,key){
  const idmap={};svg.querySelectorAll('[id]').forEach(el=>{idmap[el.id]=uid+'-'+el.id;el.id=idmap[el.id]});svg.querySelectorAll('*').forEach(el=>{for(const at of [...el.attributes]){let v=at.value.replace(/url\(#([^)]*)\)/g,(_,id)=>'url(#'+(idmap[id]||id)+')');if(v!==at.value)el.setAttribute(at.name,v)}});
  const g=document.createElementNS(NS,'g');g.setAttribute('data-v8-art','');g.setAttribute('opacity','0');while(svg.firstChild)g.append(svg.firstChild);return{g,n,length,head,mane,hs,locks,whiskers,pathEntries,rigidEntries:batches,circleEntries,gradientEntries,spine,axes,joints,tailGroup,crestGroup,dorsalSign};
 }
-function paint(rig,tr,t,special,compact){
+// Motion_Reference.json.gz supplied by the owner on 2026-12-13.
+ // 33 half-second samples of the 41-joint planar spine: unwrapped relative
+ // tangent angles (centiradians), at original segment indices 0,4,9,...39.
+ // Retarget only the movement, not the unapproved Blender artwork or large
+ // baked polygon streams. Preserve the original vector skin and arc lengths.
+ const studioAngles=[[0,-11,-24,-37,-50,-63,-76,-89,-102],[0,-12,-30,-46,-57,-69,-84,-103,-120],[0,-12,-35,-71,-96,-108,-120,-141,-170],[0,-25,-46,-81,-134,-173,-195,-218,-249],[0,-38,-78,-111,-156,-212,-259,-298,-337],[0,-40,-90,-139,-188,-237,-288,-338,-387],[0,-40,-90,-140,-190,-240,-290,-340,-390],[0,-40,-90,-140,-190,-240,-290,-340,-390],[0,-40,-90,-140,-190,-240,-290,-340,-390],[0,-39,-86,-131,-176,-227,-280,-326,-371],[0,-35,-82,-122,-151,-181,-233,-288,-325],[0,-20,-63,-110,-143,-150,-158,-207,-258],[0,-6,-19,-64,-115,-146,-131,-122,-164],[0,-17,2,2,-43,-101,-132,-106,-93],[0,-32,-43,2,15,-25,-86,-118,-93],[0,-11,-69,-76,-23,-4,-36,-93,-119],[0,12,-17,-97,-107,-57,-37,-63,-110],[0,-4,23,-19,-114,-131,-92,-77,-100],[0,-30,-21,22,-25,-125,-149,-126,-120],[0,-28,-75,-51,7,-39,-133,-160,-151],[0,-8,-57,-116,-84,-19,-59,-137,-162],[0,2,-8,-72,-144,-110,-48,-81,-139],[0,-8,4,0,-74,-153,-124,-75,-103],[0,-25,-25,0,5,-68,-144,-124,-96],[0,-24,-53,-48,-12,2,-63,-126,-113],[0,-1,-39,-71,-67,-28,-9,-60,-102],[0,10,4,-40,-75,-76,-41,-24,-61],[0,-7,15,9,-35,-71,-78,-51,-44],[0,-21,-23,7,3,-34,-70,-80,-65],[0,-11,-45,-42,-11,-13,-43,-74,-84],[0,2,-21,-63,-62,-36,-37,-61,-86],[0,-4,0,-31,-78,-82,-64,-68,-88],[0,-17,-17,-8,-44,-95,-104,-95,-103]];
+ const studioIndices=[0,4,9,14,19,24,29,34,39];
+ function studioReferenceTime(t){
+   if(t<=11)return clamp((t-5.6)/5.4)*5;
+   if(t<=24)return 5+clamp((t-11)/13)*6;
+   return 11+clamp((t-24)/10)*5;
+ }
+ function studioBend(time,u){
+   const q=clamp(time*2,0,32),i=Math.min(31,Math.floor(q)),f=q-i;
+   const p=clamp(u)*39;let k=0;while(k<7&&studioIndices[k+1]<p)k++;
+   const x=(p-studioIndices[k])/(studioIndices[k+1]-studioIndices[k]);
+   const cat=(a,b,c,d,t)=>.5*(2*b+(-a+c)*t+(2*a-5*b+4*c-d)*t*t+(-a+3*b-3*c+d)*t*t*t);
+   const at=j=>cat(studioAngles[Math.max(0,i-1)][j],studioAngles[i][j],studioAngles[i+1][j],studioAngles[Math.min(32,i+2)][j],f)/100;
+   return mix(at(k),at(k+1),x);
+ }
+ function paint(rig,tr,t,special,compact){
  if(rig.culled)return {offscreen:true,trail:[]};
  const {n,length,head,mane,hs,locks,whiskers,pathEntries,rigidEntries,circleEntries,gradientEntries,spine,axes,joints,tailGroup,crestGroup,dorsalSign}=rig,m=smooth((t-5.6)/5.5),factor=special?.57:.51,dist=position(tr,t),bodyLength=mix(36,Math.min(length*factor,special?630:540),m),width=mix(.24,special?1:1.10,m);
  // Integrate tangent angles, not unrelated positions: preserve the body's arc
@@ -129,7 +149,12 @@ function paint(rig,tr,t,special,compact){
    const follow=Math.atan2(Math.sin(pastAngle-baseAngle),Math.cos(pastAngle-baseAngle));
    const freeAngle=baseAngle-displayBend*u+wave*(1-.48*lift)+follow*lift*.82;
    const coilAngle=baseAngle-coilTurn*(u+.08*Math.sin(Math.PI*2*u)/(Math.PI*2));
-   const angle=mix(freeAngle,coilAngle,curl);
+   const previousAngle=mix(freeAngle,coilAngle,curl);
+   // Preserve the validated scene entrance/exit while applying the measured
+   // spine wave during the actual coil, display and ascent. Blend out for exit.
+   const weight=.78*smooth((t-5.6)/1.2)*(1-smooth((t-33)/4));
+   const referenceAngle=baseAngle+studioBend(studioReferenceTime(t),u);
+   const angle=mix(previousAngle,referenceAngle,weight);
    const prev=knots[i-1];knots.push([prev[0]+Math.cos(angle)*step/factor,prev[1]+Math.sin(angle)*step/factor]);
  }
  const pts=Array.from({length:n},(_,i)=>{const u=i*steps/(n-1),j=Math.min(steps-1,Math.floor(u)),s=u-j,p=knots[Math.max(0,j-1)],q=knots[j],r=knots[j+1],z=knots[Math.min(steps,j+2)];return [0,1].map(k=>.5*(2*q[k]+(-p[k]+r[k])*s+(2*p[k]-5*q[k]+4*r[k]-z[k])*s*s+(-p[k]+3*q[k]-3*r[k]+z[k])*s*s*s))});
