@@ -13,6 +13,8 @@ await mkdir(evidence,{recursive:true});
 const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port','4173','--strictPort'],{stdio:'inherit'});
 const base='http://127.0.0.1:4173';
 const ids=['kohaku','sanke','shiro','asagi','butterfly','platinum','gold','silver'];
+const choices=process.env.QA_CHOICE?[process.env.QA_CHOICE]:[...ids,'dragon'];
+assert.ok(choices.every(id=>[...ids,'dragon'].includes(id)),'Invalid QA_CHOICE');
 const themes=process.env.QA_THEME?[process.env.QA_THEME]:['light','dark'];
 assert.ok(themes.every(t=>['light','dark'].includes(t)),'Invalid QA_THEME');
 const failures=[];
@@ -21,7 +23,7 @@ try {
  let online=false;
  for(let i=0;i<50;i++){try{if((await fetch(base)).ok){online=true;break}}catch{}await new Promise(r=>setTimeout(r,200))}
  assert.ok(online,'preview did not start');
- for(const theme of themes)for(const choiceId of [...ids,'dragon']){
+ for(const theme of themes)for(const choiceId of choices){
   const bonus=choiceId==='dragon',id=bonus?(theme==='dark'?'silver':'gold'):choiceId;
   // Isolate each playback so a WebKit crash cannot stop the remaining variants.
   memory(theme+' '+id+' before');
