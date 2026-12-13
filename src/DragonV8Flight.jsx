@@ -87,7 +87,12 @@ function prepare(svg,uid,key){
  const batches=[];for(const entry of rigidEntries){const i=Math.min(n-1,Math.round(entry.i/4)*4),last=batches.at(-1);if(last&&last.i===i&&last.el.parentNode===entry.el.parentNode&&last.el.nextElementSibling===entry.el){last.el.append(entry.el)}else{const group=document.createElementNS(NS,'g');entry.el.parentNode.insertBefore(group,entry.el);group.append(entry.el);batches.push({el:group,i})}}
  // Skin every painted limb point and its clipping mask with identical bone weights.
  const skin=(b,leg)=>{if(!leg?.chain)return b;const [i,x,y]=b;let best=Infinity,s=0;for(let k=0;k<3;k++){const p=leg.chain[k],q=leg.chain[k+1],dx=q[0]-p[0],dy=q[1]-p[1],u=clamp(((x-p[0])*dx+(y-p[1])*dy)/(dx*dx+dy*dy||1)),d=(x-p[0]-u*dx)**2+(y-p[1]-u*dy)**2;if(d<best){best=d;s=k+u}}const e=smooth((s-.72)/.56),w=smooth((s-1.72)/.56);return [...b,1-e,e-w,w]};
- for(const entry of pathEntries){entry.b=entry.b.map(([i,x,y])=>{const phase=-i*.052-Math.abs(x)*.033,amp=Math.min(entry.flow===2?36:26,Math.hypot(x,y)*(entry.flow===2?.32:.23));return skin([i,x,y,Math.sin(phase)*amp,Math.cos(phase)*amp],entry.leg)})}
+ // Pack bindings once: avoid thousands of live point arrays and transient
+ // coordinate tuples per frame. All original paths, joint weights and colors remain.
+ for(const entry of pathEntries){const count=entry.b.length,packed=new Float32Array(count*8);
+ for(let k=0;k<count;k++){const [i,x,y]=entry.b[k],phase=-i*.052-Math.abs(x)*.033,amp=Math.min(entry.flow===2?36:26,Math.hypot(x,y)*(entry.flow===2?.32:.23));packed.set(skin([i,x,y,Math.sin(phase)*amp,Math.cos(phase)*amp],entry.leg),k*8)}
+ entry.b=packed;entry.out=new Array(entry.parts.length+count*2-1);
+ }
  for(const e of circleEntries)e.b=skin([...e.b,0,0],e.leg);
  for(const e of gradientEntries){e.a=skin([...e.a,0,0],e.leg);e.b=skin([...e.b,0,0],e.leg);}
  const idmap={};svg.querySelectorAll('[id]').forEach(el=>{idmap[el.id]=uid+'-'+el.id;el.id=idmap[el.id]});svg.querySelectorAll('*').forEach(el=>{for(const at of [...el.attributes]){let v=at.value.replace(/url\(#([^)]*)\)/g,(_,id)=>'url(#'+(idmap[id]||id)+')');if(v!==at.value)el.setAttribute(at.name,v)}});
@@ -126,8 +131,8 @@ function paint(rig,tr,t,special,compact){
  el.setAttribute('data-elbow-flex',elbow.toFixed(3));el.setAttribute('data-wrist-flex',wrist.toFixed(3));
  }
  const waveSin=Math.sin(t*3.15)*m,waveCos=Math.cos(t*3.15)*m,tailSin=Math.sin(t*2.55-.8)*m,tailCos=Math.cos(t*2.55-.8)*m;
- const map=(b,flow=0,leg=null)=>{const [i,x0,y0]=b,p=pts[i],a=frames[i];let x=x0,y=y0;if(leg){const pose=limbAngles.get(leg);if(pose?.transforms.length===3&&b.length>=8){x=0;y=0;for(let k=0;k<3;k++){const [co,si,tx,ty]=pose.transforms[k],w=b[5+k];x+=(co*x0-si*y0+tx)*w;y+=(si*x0+co*y0+ty)*w}}else{const {co=1,si=0}=pose||{},[px,py]=leg.pivot,dx=x0-px,dy=y0-py;x=px+dx*co-dy*si;y=py+dx*si+dy*co}}else if(flow)y+=(flow===2?tailSin:waveSin)*b[4]+(flow===2?tailCos:waveCos)*b[3];const r=rolls[i];return [fmt(p[0]+(x*a[0]-y*r*a[1])*width),fmt(p[1]+(x*a[1]+y*r*a[0])*width)]};
- for(const entry of pathEntries){const {el,parts,b,flow,leg}=entry;let d=parts[0];for(let i=0;i<b.length;i++){const [x,y]=map(b[i],flow,leg);d+=x+(parts[i*2+1]||' ')+y+(parts[i*2+2]||' ')}if(d!==entry.lastD){el.setAttribute('d',d);entry.lastD=d}}
+ const mapped=[0,0];const map=(b,flow=0,leg=null,offset=0,result=null)=>{const i=b[offset],x0=b[offset+1],y0=b[offset+2],p=pts[i],a=frames[i];let x=x0,y=y0;if(leg){const pose=limbAngles.get(leg);if(pose?.transforms.length===3&&b.length-offset>=8){x=0;y=0;for(let k=0;k<3;k++){const [co,si,tx,ty]=pose.transforms[k],w=b[offset+5+k];x+=(co*x0-si*y0+tx)*w;y+=(si*x0+co*y0+ty)*w}}else{const {co=1,si=0}=pose||{},[px,py]=leg.pivot,dx=x0-px,dy=y0-py;x=px+dx*co-dy*si;y=py+dx*si+dy*co}}else if(flow)y+=(flow===2?tailSin:waveSin)*b[offset+4]+(flow===2?tailCos:waveCos)*b[offset+3];const r=rolls[i],out=result||[0,0];out[0]=fmt(p[0]+(x*a[0]-y*r*a[1])*width);out[1]=fmt(p[1]+(x*a[1]+y*r*a[0])*width);return out};
+ for(const entry of pathEntries){const {el,parts,b,flow,leg,out}=entry;out[0]=parts[0];let j=1;for(let i=0;i<b.length/8;i++){map(b,flow,leg,i*8,mapped);out[j++]=mapped[0];out[j++]=parts[i*2+1]||' ';out[j++]=mapped[1];out[j++]=parts[i*2+2]||' '}const d=out.join('');if(d!==entry.lastD){el.setAttribute('d',d);entry.lastD=d}}
  for(const {el,b,leg} of circleEntries){const [x,y]=map(b,0,leg);if(el.getAttribute('cx')!==String(x))el.setAttribute('cx',x);if(el.getAttribute('cy')!==String(y))el.setAttribute('cy',y)}
  // Gradient coordinate changes invalidate all paths using the paint server. On compact screens update these at 9 Hz while geometry continues at 18 Hz.
  if(!compact||rig.gradientTime==null||t-rig.gradientTime>=1/9){rig.gradientTime=t;for(const {el,a,b,leg} of gradientEntries){const [x,y]=map(a,0,leg),[xx,yy]=map(b,0,leg);for(const [k,v] of [['x1',x],['y1',y],['x2',xx],['y2',yy]])if(el.getAttribute(k)!==String(v))el.setAttribute(k,v)}}
