@@ -36,7 +36,7 @@ export function OrbitAtmosphere({night,active,paused,saver,maximum}){
  useEffect(()=>{
   if(!active)return;const el=canvas.current,c=el?.getContext('2d');if(!c)return;
   let w=0,h=0,d=1,diagonal=1,frame=0,last=0,elapsed=0,prev=0,sprites=[],season='',lastStaticKey='';
-  const resize=()=>{w=el.clientWidth;h=el.clientHeight;if(!w||!h)return;d=Math.min(devicePixelRatio||1,saver?1:1.5);diagonal=Math.hypot(w,h);el.width=Math.round(w*d);el.height=Math.round(h*d);draw(performance.now(),true)};
+  const resize=()=>{w=el.clientWidth;h=el.clientHeight;if(!w||!h)return;d=Math.min(devicePixelRatio||1,saver?.75:1.5,Math.sqrt((saver?260000:1500000)/Math.max(1,w*h)));diagonal=Math.hypot(w,h);el.width=Math.max(1,Math.round(w*d));el.height=Math.max(1,Math.round(h*d));draw(performance.now(),true)};
   const draw=(now,force=false)=>{
    if(!w||!h)return;
    if(!force&&now-last<(paused?200:saver?120:45))return;last=now;
@@ -71,9 +71,9 @@ export function OrbitAtmosphere({night,active,paused,saver,maximum}){
    }
    c.globalAlpha=1;
   };
-  const tick=now=>{if(prev&&!paused&&!document.hidden)elapsed+=Math.min(now-prev,120);prev=now;if(!document.hidden)draw(now);frame=requestAnimationFrame(tick)};
-  const refresh=()=>draw(performance.now(),true);resize();frame=requestAnimationFrame(tick);window.addEventListener('resize',resize);window.addEventListener('portfolio-orbit-change',refresh);
-  return()=>{cancelAnimationFrame(frame);window.removeEventListener('resize',resize);window.removeEventListener('portfolio-orbit-change',refresh)};
+  const tick=now=>{if(prev&&!paused&&!document.hidden)elapsed+=Math.min(now-prev,120);prev=now;if(!document.hidden)draw(now);if(!paused)frame=requestAnimationFrame(tick)};
+  const refresh=()=>draw(performance.now(),true);resize();if(!paused)frame=requestAnimationFrame(tick);window.addEventListener('resize',resize);window.addEventListener('portfolio-orbit-change',refresh);
+  return()=>{cancelAnimationFrame(frame);window.removeEventListener('resize',resize);window.removeEventListener('portfolio-orbit-change',refresh);sprites=[];el.width=1;el.height=1;};
  },[night,active,paused,saver,maximum]);
- return <canvas ref={canvas} className="orbit-atmosphere" aria-hidden="true"/>;
+ return active?<canvas ref={canvas} className="orbit-atmosphere" aria-hidden="true"/>:null;
 }
