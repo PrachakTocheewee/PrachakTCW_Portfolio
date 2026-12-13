@@ -4,5 +4,6 @@
     "deploymentEnabled": {
       "qa/garden-camera-sky": false
     }
-  }
+  },
+  "buildCommand": "sh scripts/build-review.sh"
 }
