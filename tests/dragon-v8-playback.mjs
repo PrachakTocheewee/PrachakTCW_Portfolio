@@ -101,6 +101,19 @@ try {
      });
      assert.equal(legBinding.length,4,'four legs must be present');
      assert.ok(legBinding.every(j=>j.valid),'limb texture clip does not follow the anatomical outline: '+JSON.stringify(legBinding));
+     // Verify actual outline vertices remain on the ventral side through motion,
+     // not merely that a limb exists or its clip matches.
+     const anatomy=await v8.evaluate(async el=>{
+       const nums=s=>(s||'').match(/[-+]?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?/g)?.map(Number)||[];
+       const sample=()=>[...el.querySelectorAll('[data-joint]')].map(j=>{
+         const root=nums(j.dataset.anatomyRoot),center=nums(j.dataset.anatomyCenter),dorsal=nums(j.dataset.anatomyDorsal),vertices=nums(j.querySelector('path')?.getAttribute('d'));
+         const dot=(x,y)=>(x-center[0])*dorsal[0]+(y-center[1])*dorsal[1];
+         const projected=[];for(let k=0;k+1<vertices.length;k+=2)projected.push(dot(vertices[k],vertices[k+1]));
+         return {id:j.id,valid:root.length===2&&center.length===2&&dorsal.length===2&&projected.length>0&&dot(...root)<0&&projected.every(v=>v<=.25),root:dot(...root),max:Math.max(...projected)};
+       });
+       const frames=[sample()];for(let i=0;i<5;i++){await new Promise(r=>setTimeout(r,160));frames.push(sample())}return frames;
+     });
+     assert.ok(anatomy.every(frame=>frame.length===4&&frame.every(j=>j.valid)),'leg crossed dorsal side or lost belly anchor: '+JSON.stringify(anatomy));
      const d=await body.getAttribute('d');
      const motion=await v8.evaluate(async el=>{
        const sample=()=>[...el.querySelectorAll('[data-joint]')].map(j=>{
