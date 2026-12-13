@@ -3,7 +3,7 @@ const NS='http://www.w3.org/2000/svg',num=/[-+]?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),mix=(a,b,t)=>a+(b-a)*t,smooth=x=>{x=clamp(x);return x*x*(3-2*x)},nums=s=>Array.from((s||'').matchAll(num),m=>+m[0]),unit=(x,y)=>{const l=Math.hypot(x,y)||1;return [x/l,y/l]},fmt=x=>Math.round(x*10)/10;
 const colors={kohaku:'#ffae8d',sanke:'#ffae75',shiro:'#d2dfff',asagi:'#80dbff',butterfly:'#ffe19b',platinum:'#e5ffff',gold:'#ffcb50',silver:'#bfdfff'};
 function track(origin){
- const a=origin.a||0,knots=[[origin.x-Math.cos(a)*55,origin.y-Math.sin(a)*55],[origin.x,origin.y],[mix(origin.x,400,.55),Math.max(64,mix(origin.y,80,.55))],[400,42],[400,-47],[464,-62],[553,-12],[603,90],[518,179],[350,194],[253,123],[301,29],[471,31],[583,5],[668,-105],[765,-285],[865,-475]];
+ const a=origin.a||0,knots=[[origin.x-Math.cos(a)*55,origin.y-Math.sin(a)*55],[origin.x,origin.y],[mix(origin.x,400,.55),Math.max(64,mix(origin.y,80,.55))],[400,42],[400,-47],[430,-65],[475,-32],[505,32],[530,65],[565,48],[590,9],[615,-20],[645,-55],[675,-104],[710,-175],[775,-310],[865,-475]];
  const points=[],d=[0],marks=[];for(let i=0;i<knots.length-1;i++){marks.push(points.length);const p=knots[Math.max(0,i-1)],q=knots[i],r=knots[i+1],s=knots[Math.min(knots.length-1,i+2)];for(let j=0;j<32;j++){const t=j/32;points.push([0,1].map(k=>.5*(2*q[k]+(-p[k]+r[k])*t+(2*p[k]-5*q[k]+4*r[k]-s[k])*t*t+(-p[k]+3*q[k]-3*r[k]+s[k])*t*t*t)))}}
  points.push(knots.at(-1));marks.push(points.length-1);for(let i=1;i<points.length;i++)d.push(d[i-1]+Math.hypot(points[i][0]-points[i-1][0],points[i][1]-points[i-1][1]));
  function at(v){let lo=0,hi=d.length-1;if(v<=0)hi=1;else if(v>=d.at(-1))lo=hi-1;else while(hi-lo>1){const m=(lo+hi)>>1;if(d[m]<v)lo=m;else hi=m}const t=(v-d[lo])/(d[hi]-d[lo]||1);return [mix(points[lo][0],points[hi][0],t),mix(points[lo][1],points[hi][1],t)]}
@@ -73,6 +73,18 @@ function prepare(svg,uid,key){
  // orientation for the whole body, including belly, scales and attachments.
  let dorsalVote=0;for(const el of [...(crestGroup?.querySelectorAll('path')||[])].slice(0,24)){const v=nums(el.getAttribute('d'));for(let j=0;j+1<v.length;j+=6){const [, ,normal]=bind(v[j],v[j+1]);if(Math.abs(normal)>2)dorsalVote+=Math.sign(normal)*Math.min(25,Math.abs(normal));}}
  const dorsalSign=dorsalVote<0?-1:1;
+ // Re-anchor each source limb to the ventral side of the local cross section.
+ // All its painted geometry, clipping mask and gradients share this transform.
+ for(const {el} of joints){
+   const leg=el.__v8Leg,i=leg.i,q=spine[i],a=axes[i];
+   const y=(x,v)=>-(x-q[0])*a[1]+(v-q[1])*a[0];
+   const belly=-dorsalSign;
+   const radius=Math.max(3,belly*y(outline[2*i],outline[2*i+1]),belly*y(outline[outline.length-2-2*i],outline[outline.length-1-2*i]));
+   const tip=leg.chain?.[3]||[leg.pivot[0],leg.pivot[1]+belly*radius];
+   const outward=Math.abs(tip[1]-leg.pivot[1])>1?Math.sign(tip[1]-leg.pivot[1]):belly;
+   leg.belly=belly;leg.radius=radius;leg.anchor=radius*(leg.far?.55:.77);leg.outward=outward;
+   el.setAttribute('data-anatomy-belly',String(belly));el.setAttribute('data-anatomy-radius',String(radius));
+ }
  for(const el of svg.querySelectorAll('path,circle,linearGradient')){
   if(head.contains(el)||mane.contains(el))continue;
   const id=el.id||'',leg=el.closest('[data-joint]')?.__v8Leg||legByClip.get(el.closest('clipPath')?.id),tail=el.closest('#tail'),clip=el.closest('clipPath');let fixed=leg?leg.i:tail?320:null;if(tail&&!leg){const tuft=el.closest('#tail > g');if(tuft){if(tuft.__v8Anchor==null){const seed=nums(tuft.querySelector('path')?.getAttribute('d'));let best=Infinity,index=320;for(let j=224;j<n;j++){const q=spine[j],d=(seed[0]-q[0])**2+(seed[1]-q[1])**2;if(d<best){best=d;index=j}}tuft.__v8Anchor=index;}fixed=tuft.__v8Anchor;}}
@@ -101,44 +113,51 @@ function prepare(svg,uid,key){
 function paint(rig,tr,t,special,compact){
  if(rig.culled)return {offscreen:true,trail:[]};
  const {n,length,head,mane,hs,locks,whiskers,pathEntries,rigidEntries,circleEntries,gradientEntries,spine,axes,joints,tailGroup,crestGroup,dorsalSign}=rig,m=smooth((t-5.6)/5.5),factor=special?.57:.51,dist=position(tr,t),bodyLength=mix(36,Math.min(length*factor,special?630:540),m),width=mix(.24,special?1:1.10,m);
- // Traveling waves grow toward the tail and relax during the climb; no rigid translation.
- const lift=smooth((t-24)/5),show=smooth((t-10)/3)*(1-lift),cadence=t*3.45+lift*.65;
- // Evaluate the continuous spine at 81 knots, then reconstruct all 321 original
- // artwork attachment points with cubic interpolation. No artwork is discarded.
+ // Integrate tangent angles, not unrelated positions: preserve the body's arc
+ // length through the coil and release. A traveling bend runs down the spine.
+ const lift=smooth((t-24)/5),show=smooth((t-10)/3)*(1-lift),cadence=t*2.45;
  const curl=smooth((t-5.6)/2.7)*(1-smooth((t-10.5)/4.5));
  const headPoint=tr.at(dist),ha=tr.at(dist-4),hb=tr.at(dist+4),headingCurl=unit(hb[0]-ha[0],hb[1]-ha[1]);
- // Grow a nearly closed, open-ended coil from the head backwards. The shoulder
- // tangent stays continuous, then the curl opens progressively into the flight.
- const coilTurn=4.65,rad=bodyLength/coilTurn;
- const steps=80,knots=Array.from({length:steps+1},(_,i)=>{const u=i/steps,v=dist-bodyLength*u,q=tr.at(v),a=tr.at(v-4),b=tr.at(v+4),ax=unit(b[0]-a[0],b[1]-a[1]),envelope=Math.sin(Math.PI*u*.72)*m*(.55+.45*u),w=(Math.sin(u*10.4-cadence)*(22+15*show)+Math.sin(u*17-t*3.9)*7)*envelope;
- const back=-rad*Math.sin(coilTurn*u),side=rad*(1-Math.cos(coilTurn*u)),cx=headPoint[0]+headingCurl[0]*back-headingCurl[1]*side,cy=headPoint[1]+headingCurl[1]*back+headingCurl[0]*side;
- return [mix(q[0]-ax[1]*w,cx,curl)/factor,mix(q[1]+ax[0]*w,cy,curl)/factor]});
+ const baseAngle=Math.atan2(-headingCurl[1],-headingCurl[0]),coilTurn=4.35,steps=80,step=bodyLength/steps;
+ const knots=[[headPoint[0]/factor,headPoint[1]/factor]];
+ for(let i=1;i<=steps;i++){
+   const u=(i-.5)/steps,envelope=Math.sin(Math.PI*u*.87)*(.45+.55*u)*m;
+   const wave=(Math.sin(u*8.1-cadence)*(.64+.38*show)+Math.sin(u*15.2-cadence*1.38)*.14)*envelope;
+   const v=dist-bodyLength*u,pa=tr.at(v-4),pb=tr.at(v+4),pastAngle=Math.atan2(pa[1]-pb[1],pa[0]-pb[0]);
+   const follow=Math.atan2(Math.sin(pastAngle-baseAngle),Math.cos(pastAngle-baseAngle));
+   const freeAngle=baseAngle+wave*(1-.48*lift)+follow*lift*.82;
+   const coilAngle=baseAngle-coilTurn*(u+.08*Math.sin(Math.PI*2*u)/(Math.PI*2));
+   const angle=mix(freeAngle,coilAngle,curl);
+   const prev=knots[i-1];knots.push([prev[0]+Math.cos(angle)*step/factor,prev[1]+Math.sin(angle)*step/factor]);
+ }
  const pts=Array.from({length:n},(_,i)=>{const u=i*steps/(n-1),j=Math.min(steps-1,Math.floor(u)),s=u-j,p=knots[Math.max(0,j-1)],q=knots[j],r=knots[j+1],z=knots[Math.min(steps,j+2)];return [0,1].map(k=>.5*(2*q[k]+(-p[k]+r[k])*s+(2*p[k]-5*q[k]+4*r[k]-z[k])*s*s+(-p[k]+3*q[k]-3*r[k]+z[k])*s*s*s))});
  // Cull only when the complete spine plus a conservative ornament margin has left the scene.
  const trail=pts.filter((_,i)=>i%16===0||i===n-1).map(p=>[fmt(p[0]*factor),fmt(p[1]*factor)]);
  if(t>=34&&pts.every(p=>p[1]*factor < -520)){if(!rig.culled){rig.g.setAttribute('display','none');rig.culled=true;}return {m,dist,p:tr.at(dist),angle:0,trail,offscreen:true};}
  const frames=pts.map((p,i)=>{const a=pts[Math.max(0,i-3)],b=pts[Math.min(n-1,i+3)];return unit(b[0]-a[0],b[1]-a[1])});
- const rollSamples=Array.from({length:21},(_,i)=>{const u=i/20,time=Math.max(5.6,t-u*1.4),v=position(tr,time),a=tr.at(v-12),b=tr.at(v+12),hx=unit(b[0]-a[0],b[1]-a[1])[0];return dorsalSign*mix(Math.tanh(hx*4.2),1,curl);});
- const rolls=frames.map((_,i)=>{const u=i*20/(n-1),j=Math.min(19,Math.floor(u));return mix(rollSamples[j],rollSamples[j+1],u-j)});
+ // Preserve one dorsal orientation throughout the entire body. A gentle
+ // bank changes its width, never reflecting the cross section through zero.
+ const rolls=frames.map((_,i)=>dorsalSign*(.94+.06*Math.cos(t*1.65-i*.022)*(1-curl)));
  const matrices=new Map();for(const {el,i} of rigidEntries){let matrix=matrices.get(i);if(!matrix){const a=frames[i],o=axes[i],q=spine[i],p=pts[i],r=rolls[i],aa=(a[0]*o[0]+r*a[1]*o[1])*width,bb=(a[1]*o[0]-r*a[0]*o[1])*width,cc=(a[0]*o[1]-r*a[1]*o[0])*width,dd=(a[1]*o[1]+r*a[0]*o[0])*width;matrix='matrix('+[aa,bb,cc,dd,p[0]-aa*q[0]-cc*q[1],p[1]-bb*q[0]-dd*q[1]].map(v=>Math.round(v*1000)/1000).join(' ')+')';matrices.set(i,matrix)}if(el.getAttribute('transform')!==matrix)el.setAttribute('transform',matrix)}
  const limbAngles=new Map();
  for(const {el} of joints){const leg=el.__v8Leg;if(!leg)continue;
  const phase=t*3.45-(leg.hind?2.2:0)+(leg.far?Math.PI:0),reach=Math.sin(phase),recover=Math.sin(phase-1.1);
- const shoulder=(reach*(leg.hind?.48:.42)-.18*lift)*m,elbow=(recover*.72+.26*Math.cos(phase*2)-.20*lift)*m,wrist=(Math.sin(phase-2)*.47+.12*lift)*m;
+ const shoulder=(reach*(leg.hind?.27:.22)-.15*lift)*m,elbow=(recover*.50+.15*Math.cos(phase*2)-.16*lift)*m,wrist=(Math.sin(phase-2)*.31+.09*lift)*m;
  const ang=[shoulder,shoulder+elbow,shoulder+elbow+wrist],transforms=[];let origin=leg.pivot;
  if(leg.chain){for(let k=0;k<3;k++){const p=leg.chain[k],q=leg.chain[k+1],co=Math.cos(ang[k]),si=Math.sin(ang[k]),tx=origin[0]-co*p[0]+si*p[1],ty=origin[1]-si*p[0]-co*p[1];transforms.push([co,si,tx,ty]);origin=[co*q[0]-si*q[1]+tx,si*q[0]+co*q[1]+ty]}}
  limbAngles.set(leg,{co:Math.cos(shoulder),si:Math.sin(shoulder),transforms});
+ const a=frames[leg.i],p=pts[leg.i],r=rolls[leg.i],root=[p[0]-leg.belly*leg.anchor*r*a[1]*width,p[1]+leg.belly*leg.anchor*r*a[0]*width];el.setAttribute('data-anatomy-root',root.map(fmt).join(' '));el.setAttribute('data-anatomy-center',p.map(fmt).join(' '));el.setAttribute('data-anatomy-dorsal',[-a[1]*dorsalSign*r,a[0]*dorsalSign*r].map(v=>v.toFixed(5)).join(' '));
  el.setAttribute('data-elbow-flex',elbow.toFixed(3));el.setAttribute('data-wrist-flex',wrist.toFixed(3));
  }
  const waveSin=Math.sin(t*3.15)*m,waveCos=Math.cos(t*3.15)*m,tailSin=Math.sin(t*2.55-.8)*m,tailCos=Math.cos(t*2.55-.8)*m;
- const mapped=[0,0];const map=(b,flow=0,leg=null,offset=0,result=null)=>{const i=b[offset],x0=b[offset+1],y0=b[offset+2],p=pts[i],a=frames[i];let x=x0,y=y0;if(leg){const pose=limbAngles.get(leg);if(pose?.transforms.length===3&&b.length-offset>=8){x=0;y=0;for(let k=0;k<3;k++){const [co,si,tx,ty]=pose.transforms[k],w=b[offset+5+k];x+=(co*x0-si*y0+tx)*w;y+=(si*x0+co*y0+ty)*w}}else{const {co=1,si=0}=pose||{},[px,py]=leg.pivot,dx=x0-px,dy=y0-py;x=px+dx*co-dy*si;y=py+dx*si+dy*co}}else if(flow)y+=(flow===2?tailSin:waveSin)*b[offset+4]+(flow===2?tailCos:waveCos)*b[offset+3];const r=rolls[i],out=result||[0,0];out[0]=fmt(p[0]+(x*a[0]-y*r*a[1])*width);out[1]=fmt(p[1]+(x*a[1]+y*r*a[0])*width);return out};
+ const mapped=[0,0];const map=(b,flow=0,leg=null,offset=0,result=null)=>{const i=b[offset],x0=b[offset+1],y0=b[offset+2],p=pts[i],a=frames[i];let x=x0,y=y0;if(leg){const pose=limbAngles.get(leg);if(pose?.transforms.length===3&&b.length-offset>=8){x=0;y=0;for(let k=0;k<3;k++){const [co,si,tx,ty]=pose.transforms[k],w=b[offset+5+k];x+=(co*x0-si*y0+tx)*w;y+=(si*x0+co*y0+ty)*w}}else{const {co=1,si=0}=pose||{},[px,py]=leg.pivot,dx=x0-px,dy=y0-py;x=px+dx*co-dy*si;y=py+dx*si+dy*co}x-=leg.pivot[0];const delta=(y-leg.pivot[1])*leg.outward;y=leg.belly*(leg.anchor+Math.max(-leg.radius*.28,delta));}else if(flow)y+=(flow===2?tailSin:waveSin)*b[offset+4]+(flow===2?tailCos:waveCos)*b[offset+3];const r=rolls[i],out=result||[0,0];out[0]=fmt(p[0]+(x*a[0]-y*r*a[1])*width);out[1]=fmt(p[1]+(x*a[1]+y*r*a[0])*width);return out};
  for(const entry of pathEntries){const {el,parts,b,flow,leg,out}=entry;out[0]=parts[0];let j=1;for(let i=0;i<b.length/8;i++){map(b,flow,leg,i*8,mapped);out[j++]=mapped[0];out[j++]=parts[i*2+1]||' ';out[j++]=mapped[1];out[j++]=parts[i*2+2]||' '}const d=out.join('');if(d!==entry.lastD){el.setAttribute('d',d);entry.lastD=d}}
  for(const {el,b,leg} of circleEntries){const [x,y]=map(b,0,leg);if(el.getAttribute('cx')!==String(x))el.setAttribute('cx',x);if(el.getAttribute('cy')!==String(y))el.setAttribute('cy',y)}
  // Gradient coordinate changes invalidate all paths using the paint server. On compact screens update these at 9 Hz while geometry continues at 18 Hz.
  if(!compact||rig.gradientTime==null||t-rig.gradientTime>=1/9){rig.gradientTime=t;for(const {el,a,b,leg} of gradientEntries){const [x,y]=map(a,0,leg),[xx,yy]=map(b,0,leg);for(const [k,v] of [['x1',x],['y1',y],['x2',xx],['y2',yy]])if(el.getAttribute(k)!==String(v))el.setAttribute(k,v)}}
  const p=pts[0],neck=pts[12],heading=unit(p[0]-neck[0],p[1]-neck[1]),angle=Math.atan2(heading[1],heading[0])*180/Math.PI,sc=hs*width;
  // Keep the crown above the jaw. At left/right turns use a brief, eased three-quarter view instead of spinning the face upside-down.
- const face=heading[0]<0?-1:1,turn=smooth(Math.abs(heading[0])/.32),tilt=clamp(Math.atan2(heading[1],Math.abs(heading[0]))*180/Math.PI,-75,75)+Math.sin(t*1.65)*6*m,faceX=sc*(dorsalSign*rolls[0]),transform='translate('+p.join(' ')+') rotate('+(face*tilt)+') scale('+faceX+' '+sc+')';head.setAttribute('transform',transform);mane.setAttribute('transform',transform);
+ const tilt=angle,transform='translate('+p.join(' ')+') rotate('+tilt+') scale('+sc+' '+(sc*Math.abs(rolls[0]))+')';head.setAttribute('transform',transform);mane.setAttribute('transform',transform);
  const past=tr.at(dist-31),bend=clamp((heading[0]*(p[1]*factor-past[1])-heading[1]*(p[0]*factor-past[0]))/22,-1,1);
  locks.forEach(({el},i)=>{el.setAttribute('d',ribbonShape(el,i,t,m,bend))});
  whiskers.forEach(({el,base},i)=>{const a=(Math.sin(t*3.0-i*.9)*17+Math.sin(t*1.55-i*.5)*7+bend*12)*m;el.setAttribute('transform','rotate('+a+' 55 0) '+base)});
